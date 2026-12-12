@@ -25,7 +25,7 @@ UNUSED_DB_URL = "postgresql+psycopg://unit:unit-password@127.0.0.1:1/unit_never_
 UNREACHABLE_DB_URL = "postgresql+psycopg://archivaliq:not-a-real-password@127.0.0.1:1/archivaliq_test"
 
 TRUNCATE_ALL = (
-    "TRUNCATE jobs, worker_heartbeats, audit_logs, users, datasets, policies, model_versions, experiments, "
+    "TRUNCATE jobs, worker_heartbeats, audit_logs, password_reset_tokens, users, datasets, policies, model_versions, experiments, "
     "simulator_state RESTART IDENTITY CASCADE"
 )
 _SETTINGS_ENV_VARS = [name.upper() for name in Settings.model_fields]

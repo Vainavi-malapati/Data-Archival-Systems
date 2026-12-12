@@ -107,7 +107,18 @@ async function renderUser(requireAuth) {
     await apiSend("POST", "/api/v1/auth/logout", {});
     window.location.assign("/app/login.html");
   });
-  box.append(el("span", { class: "badge", dataset: { testid: "current-user" } }, [icon("shield-check"), el("span", { text: `${r.data.email} · ${r.data.role}` })]), logout);
+  const label = r.data.is_guest ? "Guest demo · read-only" : `${r.data.display_name} · ${r.data.role}`;
+  box.append(el("a", { class: "badge", href: "/app/profile.html", title: "Your profile", dataset: { testid: "current-user" } },
+    [icon(r.data.is_guest ? "eye" : "shield-check"), el("span", { text: label })]), logout);
+  if (r.data.role !== "administrator") {
+    const banner = el("div", { class: "demo-banner", role: "note", dataset: { testid: "demo-banner" } }, [
+      icon("info"),
+      el("strong", { text: "Demo mode:" }),
+      el("span", { text: "read-only synthetic data. Use the what-if, cost simulator and policy preview tools freely; nothing you try is saved or visible to other users." }),
+      r.data.is_guest ? el("a", { href: "/app/login.html#register", text: "Create a free account" }) : null,
+    ]);
+    document.getElementById("mode-banner")?.after(banner);
+  }
   document.body.dataset.role = r.data.role;
   if (requireAuth && !r.data.approved) {
     window.location.assign("/app/pending.html");

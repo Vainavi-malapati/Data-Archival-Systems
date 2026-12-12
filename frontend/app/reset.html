@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Choose a new password · ArchivalIQ</title>
+    <link rel="icon" href="data:," />
+    <script src="/js/theme-init.js"></script>
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/app.css" />
+    <link rel="stylesheet" href="/css/auth.css" />
+    <script type="module" src="/js/pages/reset.js"></script>
+  </head>
+  <body data-require-auth="false">
+    <main id="content" class="auth__panel" tabindex="-1">
+      <div class="auth__card">
+        <a class="brand brand--on-surface" href="/">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="/vendor/lucide/sprite.svg#archive"></use></svg>
+          <span>ArchivalIQ</span>
+        </a>
+        <h1>Choose a new password</h1>
+        <p class="auth__sub">This one-time link expires 30 minutes after it was issued.</p>
+        <div id="form-status" role="alert"></div>
+        <form id="reset-form" novalidate>
+          <label class="field" for="new-password"><span>New password</span>
+            <span class="pw">
+              <input class="input" id="new-password" type="password" autocomplete="new-password" required aria-describedby="new-password-msg" />
+              <button class="pw__toggle" type="button" data-toggle="new-password" aria-label="Show password" aria-pressed="false"></button>
+            </span>
+            <span class="field-msg" id="new-password-msg">At least 10 characters, including a letter and a number.</span>
+          </label>
+          <label class="field" for="confirm-password"><span>Confirm new password</span>
+            <span class="pw">
+              <input class="input" id="confirm-password" type="password" autocomplete="new-password" required aria-describedby="confirm-password-msg" />
+              <button class="pw__toggle" type="button" data-toggle="confirm-password" aria-label="Show password" aria-pressed="false"></button>
+            </span>
+            <span class="field-msg" id="confirm-password-msg"></span>
+          </label>
+          <button class="btn btn--primary auth__submit" type="submit" id="reset-submit">Update password</button>
+          <p class="auth__alt"><a href="/app/login.html">Back to sign in</a></p>
+        </form>
+      </div>
+    </main>
+  </body>
+</html>

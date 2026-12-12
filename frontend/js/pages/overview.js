@@ -30,7 +30,7 @@ async function load() {
   if (!r.ok) return showError(root, r, load);
   const d = r.data;
   if (!d.dataset) {
-    const b = button("Generate demo dataset", { icon: "play", kind: "primary", testid: "generate-demo" });
+    const b = button("Generate demo dataset", { icon: "play", kind: "primary", testid: "generate-demo", admin: true });
     b.addEventListener("click", () => generateDemo(b));
     return showEmpty(root, "No dataset loaded", "Generate the seeded synthetic demonstration workload (300 objects, 180 days) to begin.", b);
   }

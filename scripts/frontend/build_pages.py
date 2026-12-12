@@ -55,9 +55,10 @@ PAGES = [
     (
         "users",
         "User management",
-        "Approve registrations, assign roles and deactivate accounts (administrators only).",
+        "Assign roles, issue password reset links and deactivate accounts (administrators only).",
         False,
     ),
+    ("profile", "Your profile", "Account details, change password and sign out.", False),
     (
         "research",
         "Research laboratory",

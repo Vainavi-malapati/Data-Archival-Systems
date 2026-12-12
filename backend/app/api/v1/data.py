@@ -12,6 +12,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import db, is_live, page_params, require_local_demo, row, ser
+from app.auth import demo_only, require_admin
 from app.db.domain import (
     AccessEvent,
     Dataset,
@@ -89,11 +90,22 @@ def _job_out(job: Job) -> dict[str, Any]:
     ) | {"result": job.result}
 
 
+def visible(session: Session, request: Request, obj: StorageObject) -> bool:
+    """Non-administrators may only access objects of synthetic demonstration datasets."""
+    if not demo_only(request):
+        return True
+    ds = session.get(Dataset, obj.dataset_id)
+    return bool(ds and ds.is_demo)
+
+
 # --------------------------------------------------------------------------- datasets & jobs
 @router.get("/datasets")
-def list_datasets(session: DB) -> dict[str, Any]:
+def list_datasets(request: Request, session: DB) -> dict[str, Any]:
     items = []
-    for ds in session.execute(select(Dataset).order_by(Dataset.created_at.desc())).scalars():
+    dq = select(Dataset).order_by(Dataset.created_at.desc())
+    if demo_only(request):
+        dq = dq.where(Dataset.is_demo.is_(True))
+    for ds in session.execute(dq).scalars():
         n = session.execute(
             select(func.count()).select_from(StorageObject).where(StorageObject.dataset_id == ds.id)
         ).scalar_one()
@@ -181,6 +193,7 @@ def _latest_recs(session: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, Reco
 
 @router.get("/objects")
 def list_objects(
+    request: Request,
     session: DB,
     q: str = Query("", max_length=200),
     storage_class: str | None = None,
@@ -190,7 +203,7 @@ def list_objects(
     page: int = 1,
     page_size: int = 25,
 ) -> dict[str, Any]:
-    ds = active_dataset(session)
+    ds = active_dataset(session, demo_only=demo_only(request))
     if ds is None:
         return {"items": [], "total": 0, "page": page, "page_size": page_size, "dataset": None}
     offset, limit = page_params(page, page_size)
@@ -247,9 +260,9 @@ def list_objects(
 
 
 @router.get("/objects/{object_id}")
-def object_detail(object_id: uuid.UUID, session: DB) -> dict[str, Any]:
+def object_detail(request: Request, object_id: uuid.UUID, session: DB) -> dict[str, Any]:
     o = session.get(StorageObject, object_id)
-    if o is None:
+    if o is None or not visible(session, request, o):
         raise HTTPException(status_code=404, detail="object not found")
     policy = session.get(Policy, o.policy_id) if o.policy_id else None
     fc = session.get(ObjectForecast, o.id)
@@ -322,9 +335,11 @@ def object_detail(object_id: uuid.UUID, session: DB) -> dict[str, Any]:
 
 
 @router.get("/objects/{object_id}/history")
-def object_history(object_id: uuid.UUID, session: DB, days: int = Query(90, ge=7, le=365)) -> dict[str, Any]:
+def object_history(
+    request: Request, object_id: uuid.UUID, session: DB, days: int = Query(90, ge=7, le=365)
+) -> dict[str, Any]:
     o = session.get(StorageObject, object_id)
-    if o is None:
+    if o is None or not visible(session, request, o):
         raise HTTPException(status_code=404, detail="object not found")
     end = now_utc().replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
     counts = daily_counts(session, [o], end=end, days=days)[0]
@@ -339,6 +354,23 @@ def object_history(object_id: uuid.UUID, session: DB, days: int = Query(90, ge=7
         "counts": [int(c) for c in counts],
         "events_by_source": by_source,
     }
+
+
+class WhatIfRequest(Strict):
+    extra_accesses: int = Field(..., ge=1, le=200)
+
+
+@router.post("/objects/{object_id}/what-if")
+def what_if(object_id: uuid.UUID, body: WhatIfRequest, request: Request, session: DB) -> dict[str, Any]:
+    """Isolated sandbox for every user: re-run the decision as if N more accesses happened today.
+    The transaction is rolled back, so shared data and other users are never affected."""
+    o = session.get(StorageObject, object_id)
+    if o is None or not visible(session, request, o):
+        raise HTTPException(status_code=404, detail="object not found")
+    try:
+        return intelligence.what_if_accesses(session, o, body.extra_accesses)
+    finally:
+        session.rollback()
 
 
 @router.post("/objects/{object_id}/restore")
@@ -359,6 +391,7 @@ EVENT_FIELDS = ("id", "event_time", "ingested_at", "source", "operation", "bytes
 
 @router.get("/events")
 def recent_events(
+    request: Request,
     session: DB,
     after_id: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
@@ -373,6 +406,8 @@ def recent_events(
         q = q.where(AccessEvent.object_id == object_id)
     if after_id == 0:
         q = q.where(AccessEvent.source != "synthetic_history")
+    if demo_only(request):
+        q = q.where(StorageObject.dataset_id.in_(select(Dataset.id).where(Dataset.is_demo.is_(True))))
     rows_ = session.execute(q.order_by(AccessEvent.id.desc()).limit(limit)).all()
     return {
         "items": [
@@ -489,8 +524,8 @@ def sim_burst(body: EventRequest, session: DB, actor: Actor) -> dict[str, Any]:
 
 # --------------------------------------------------------------------------- dashboard & audit
 @router.get("/dashboard/summary")
-def dashboard(session: DB) -> dict[str, Any]:
-    ds = active_dataset(session)
+def dashboard(request: Request, session: DB) -> dict[str, Any]:
+    ds = active_dataset(session, demo_only=demo_only(request))
     if ds is None:
         return {"dataset": None}
     base = StorageObject.dataset_id == ds.id
@@ -555,7 +590,7 @@ def dashboard(session: DB) -> dict[str, Any]:
     }
 
 
-@router.get("/audit-logs")
+@router.get("/audit-logs", dependencies=[Depends(require_admin)])
 def audit_logs(session: DB, page: int = 1, page_size: int = 50, action: str | None = None) -> dict[str, Any]:
     offset, limit = page_params(page, page_size)
     filters = [AuditLog.action.ilike(f"{action}%")] if action else []

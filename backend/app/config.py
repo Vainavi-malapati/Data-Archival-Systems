@@ -79,6 +79,14 @@ class Settings(BaseSettings):
     auth_provider: AuthProviderName = AuthProviderName.LOCAL
     # HMAC key for session cookies. If empty, a random per-process key is used (sessions end on restart).
     session_secret: SecretStr = SecretStr("")
+    # Optional zero-cost email for password resets (any existing SMTP account, e.g. a Gmail app password).
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_from: str = ""
+    public_base_url: str = ""  # e.g. https://xyz.trycloudflare.com; required for emailed reset links
+    guest_demo_enabled: bool = True
     allow_dev_accounts: bool = False
     cognito_user_pool_id: str = ""
     cognito_app_client_id: str = ""

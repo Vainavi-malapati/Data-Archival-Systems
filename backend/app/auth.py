@@ -57,10 +57,14 @@ def _unb64(text: str) -> bytes:
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
 
 
+GUEST_TTL_SECONDS = 2 * 3600
+
+
 def make_token(secret: bytes, user: User) -> str:
+    ttl = GUEST_TTL_SECONDS if user.is_guest else SESSION_TTL_SECONDS
     body = _b64(
         json.dumps(
-            {"uid": str(user.id), "exp": int(time.time()) + SESSION_TTL_SECONDS, "pv": _fingerprint(user.password_hash)}
+            {"uid": str(user.id), "exp": int(time.time()) + ttl, "pv": _fingerprint(user.password_hash)}
         ).encode()
     )
     sig = _b64(hmac.new(secret, body.encode(), hashlib.sha256).digest())
@@ -108,6 +112,9 @@ def current_user(request: Request) -> dict:
         "display_name": user.display_name,
         "role": role,
         "approved": bool(user.approved or role == "administrator"),
+        "is_guest": bool(user.is_guest),
+        "created_at": user.created_at.isoformat() if user.created_at else None,
+        "last_login_at": user.last_login_at.isoformat() if user.last_login_at else None,
     }
 
 
@@ -115,8 +122,15 @@ def require_approved(request: Request) -> dict:
     """Signed in AND approved by an administrator (gate for all organization data)."""
     user = current_user(request)
     if not user["approved"]:
-        raise HTTPException(status_code=403, detail="Your account is awaiting administrator approval")
+        raise HTTPException(status_code=403, detail="Your account access has been suspended by an administrator")
+    request.state.user = user
     return user
+
+
+def demo_only(request: Request) -> bool:
+    """Non-administrators may only see synthetic demonstration datasets (never private/imported data)."""
+    user = getattr(request.state, "user", None)
+    return not (user and user["role"] == "administrator")
 
 
 def require_admin(request: Request) -> dict:

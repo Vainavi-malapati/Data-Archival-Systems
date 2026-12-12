@@ -11,7 +11,7 @@ const name = el("input", { class: "input", id: "exp-name", value: "Baseline comp
 const seeds = el("input", { class: "input", id: "exp-seeds", value: "101, 102, 103" });
 const objects = el("input", { class: "input", id: "exp-objects", type: "number", value: "300", min: "50", max: "500" });
 const days = el("input", { class: "input", id: "exp-days", type: "number", value: "180", min: "150", max: "365" });
-const run = button("Run experiment", { icon: "flask-conical", kind: "primary", testid: "run-experiment" });
+const run = button("Run experiment", { icon: "flask-conical", kind: "primary", testid: "run-experiment", admin: true });
 
 run.addEventListener("click", async () => {
   const s = seeds.value.split(",").map((x) => parseInt(x.trim(), 10)).filter((x) => Number.isInteger(x));

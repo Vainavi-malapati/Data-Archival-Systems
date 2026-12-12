@@ -61,7 +61,7 @@ async function loadForecasts() {
 }
 
 async function load() {
-  const tb = button("Train / retrain model", { icon: "brain", kind: "primary", testid: "train-model" });
+  const tb = button("Train / retrain model", { icon: "brain", kind: "primary", testid: "train-model", admin: true });
   tb.addEventListener("click", () => train(tb));
   clear(actions).append(tb);
   showLoading(root);

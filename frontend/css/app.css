@@ -351,3 +351,26 @@
   background: #172554;
   color: #93c5fd;
 }
+
+/* Controls that change shared data are shown only to administrators (the API enforces this too). */
+body:not([data-role="administrator"]) [data-admin-only] {
+  display: none !important;
+}
+
+.demo-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-5);
+  font-size: var(--text-sm);
+  background: #ccfbf1;
+  color: #134e4a;
+  border-bottom: 1px solid #99f6e4;
+}
+
+:root[data-theme="dark"] .demo-banner {
+  background: #042f2e;
+  color: #99f6e4;
+  border-color: #115e59;
+}

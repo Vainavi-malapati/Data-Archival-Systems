@@ -114,13 +114,19 @@ export function notice(kind, title, text) {
 }
 
 // ------------------------------------------------------------------ controls
-export function button(label, { icon: ic, kind = "secondary", onClick, disabled = false, title, testid } = {}) {
+export function adminOnly(node) {
+  node.dataset.adminOnly = "";
+  return node;
+}
+
+export function button(label, { icon: ic, kind = "secondary", onClick, disabled = false, title, testid, admin = false } = {}) {
   const b = el("button", { class: `btn btn--${kind}`, type: "button", title, dataset: testid ? { testid } : undefined }, [
     ic ? icon(ic) : null,
     el("span", { text: label }),
   ]);
   if (disabled) b.disabled = true;
   if (onClick) b.addEventListener("click", onClick);
+  if (admin) b.dataset.adminOnly = "";
   return b;
 }
 

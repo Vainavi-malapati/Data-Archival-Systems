@@ -3,7 +3,7 @@ import { apiGet, apiSend } from "../api/client.js";
 import { CLASS_COLORS, canvasBox, chart } from "../components/charts.js";
 import { append, clear, el } from "../components/dom.js";
 import { mountShell } from "../components/shell.js";
-import { badge, button, card, classBadge, fmt, getParam, notice, outcomeBadge, showError, showLoading, table, toast } from "../components/ui.js";
+import { badge, button, card, classBadge, fmt, getParam, notice, openDialog, outcomeBadge, showError, showLoading, table, toast } from "../components/ui.js";
 
 mountShell({ pageId: "objects" });
 const root = document.getElementById("page-root");
@@ -24,6 +24,18 @@ async function sendEvents(count) {
   setTimeout(load, 2500);
 }
 
+async function whatIf(extra) {
+  const r = await apiSend("POST", `/api/v1/objects/${id}/what-if`, { extra_accesses: extra });
+  if (!r.ok) return toast(r.error.message, "error");
+  const d = r.data;
+  const row = (label, x) => el("p", {}, [el("strong", { text: `${label}: ` }), outcomeBadge(x.outcome), ` → ${x.proposed_class} · P(30 d) ${fmt.pct(x.p30)} · ${fmt.num(x.expected_30, 1)} expected accesses / 30 d`]);
+  openDialog(`What-if: +${extra} accesses today`, [
+    notice(d.changed ? "ok" : "warn", d.changed ? "The recommendation would change" : "The recommendation would not change", d.note),
+    row("Now", d.before), row("After", d.after),
+    el("p", { class: "explain", text: d.after.explanation, dataset: { testid: "what-if-after" } }),
+  ]);
+}
+
 async function restore() {
   const r = await apiSend("POST", `/api/v1/objects/${id}/restore`, {});
   if (!r.ok) return toast(r.error.message, "error");
@@ -38,9 +50,10 @@ async function load() {
   if (!r.ok) return showError(root, r, load);
   const { object: o, policy, forecast: f, recommendations: recs, operations: ops, audit } = r.data;
   append(clear(actions), [
-    button("Simulate 1 access", { icon: "zap", onClick: () => sendEvents(1), testid: "single-event" }),
-    button("Simulate burst (30)", { icon: "zap", kind: "primary", onClick: () => sendEvents(30), testid: "burst-30" }),
-    o.storage_class === "GLACIER" ? button("Simulated restore", { icon: "rotate-ccw", onClick: restore }) : null,
+    button("What-if: +30 accesses", { icon: "eye", kind: "primary", onClick: () => whatIf(30), testid: "what-if" }),
+    button("Simulate 1 access", { icon: "zap", onClick: () => sendEvents(1), testid: "single-event", admin: true }),
+    button("Simulate burst (30)", { icon: "zap", onClick: () => sendEvents(30), testid: "burst-30", admin: true }),
+    o.storage_class === "GLACIER" ? button("Simulated restore", { icon: "rotate-ccw", onClick: restore, admin: true }) : null,
     el("a", { class: "btn btn--secondary", href: `/app/live.html?object=${encodeURIComponent(o.id)}`, text: "Open in Live activity" }),
   ]);
   clear(root);

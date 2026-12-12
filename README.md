@@ -23,7 +23,7 @@ Working end to end:
 | Live event simulation through the real ingestion pipeline, dedup, event-triggered re-evaluation | Live activity, `backend/app/services/events.py` |
 | Simulated migration (revalidation, audit, cooldown follow-up) and simulated restore | Recommendations / Object details |
 | Research laboratory: replay of B1–B5 plus ablations A1–A3, CSV/JSON exports, 9 figures | Research laboratory, Results & reports |
-| Sign-in (Argon2id passwords, signed HttpOnly session cookies, CSRF header, login rate limit), administrator and viewer roles enforced on the server | Login page, `backend/app/auth.py` |
+| Accounts: instant registration, **Try live demo** guest sessions, forgot/reset password (single-use 30-minute tokens), profile and change password; Argon2id, signed HttpOnly cookies, CSRF header, rate limits; administrator and viewer roles enforced on the server; viewers see synthetic demo data only | Login page, `backend/app/auth.py` |
 | Audit log, system health, light and dark themes, responsive layout | Audit log, System health |
 
 Actual experiment results, including negative ones, are in [`docs/DEMO_RESULTS.md`](docs/DEMO_RESULTS.md). Limitations are in [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
@@ -41,7 +41,8 @@ powershell -ExecutionPolicy Bypass -File scripts\public.ps1                     
 
 - Local URL: **http://127.0.0.1:8000/app/login.html**. Sign in with the administrator email and the printed password.
 - Forgotten password: `scripts\demo.ps1 -AdminEmail you@example.com -ResetPassword`.
-- New users: **Create account** on the login page. They start as viewers with no data access until an administrator approves them on **User management** (approve, revoke, change role, deactivate).
+- Visitors: **Try live demo** (no sign-up, 2-hour read-only guest session) or **Create account** (instant read-only viewer). Viewers see only synthetic demo datasets; their what-if previews are rolled back and never affect other users. Administrators manage users on **User management** (role, suspend, deactivate, issue reset links).
+- Forgot password: without SMTP settings the request is recorded and the administrator clicks **Create reset link** on User management, then sends the link to the user. With `SMTP_*` and `PUBLIC_BASE_URL` set in `.env`, the link is emailed automatically.
 - Fresh demo data: `scripts\demo.ps1 -Reset` (asks for confirmation; deletes only demo data).
 - Public URL (`scripts\public.ps1`): a free Cloudflare Quick Tunnel (`https://<random>.trycloudflare.com`). No account, no cost, no AWS. It works only while this laptop, Docker and the tunnel run, and the URL changes on every restart. All console pages require sign-in.
 

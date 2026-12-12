@@ -19,7 +19,7 @@ let t;
 search.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { state.q = search.value.trim(); state.page = 1; load(); }, 300); });
 root.append(el("div", { class: "form-grid" }, [field("Outcome", outcome), field("Status", status), field("Search", search)]), list);
 
-const regen = button("Regenerate all", { icon: "refresh-cw", testid: "regenerate" });
+const regen = button("Regenerate all", { icon: "refresh-cw", testid: "regenerate", admin: true });
 regen.addEventListener("click", async () => {
   regen.disabled = true;
   const r = await apiSend("POST", "/api/v1/recommendations/generate", {});
@@ -85,7 +85,9 @@ async function showReceipt(recId) {
     el("details", {}, [el("summary", { text: "Raw decision receipt (JSON)" }), el("pre", { class: "mono", text: JSON.stringify(rc, null, 2) })]),
   ];
   let dialog;
-  if (rec.status === "pending") {
+  if (rec.status === "pending" && document.body.dataset.role !== "administrator") {
+    body.push(notice("warn", "Approval requires an administrator", "Demo users can inspect receipts but cannot approve or reject."));
+  } else if (rec.status === "pending") {
     const approve = button("Approve simulated transition", { icon: "check", kind: "primary", testid: "approve" });
     const reject = button("Reject", { icon: "x", kind: "danger", testid: "reject" });
     body.push(notice("warn", "Simulation only", "Approval revalidates the policy and object state, then records a SIMULATED transition. No AWS API is called."),

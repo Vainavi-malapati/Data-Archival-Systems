@@ -17,7 +17,9 @@ from archival_core.workload import WorkloadConfig
 
 def _dataset(session, payload) -> Dataset:
     ds = (
-        session.get(Dataset, uuid.UUID(payload["dataset_id"])) if payload.get("dataset_id") else active_dataset(session)
+        session.get(Dataset, uuid.UUID(payload["dataset_id"]))
+        if payload.get("dataset_id")
+        else active_dataset(session, demo_only=False)
     )
     if ds is None:
         raise PermanentJobError("no dataset available")

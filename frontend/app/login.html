@@ -42,6 +42,12 @@
           </div>
           <p class="auth__sub" id="auth-sub">Sign in to your ArchivalIQ account.</p>
 
+          <button class="btn btn--secondary auth__submit" type="button" id="try-demo" data-testid="try-demo">
+            <svg class="icon" aria-hidden="true"><use href="/vendor/lucide/sprite.svg#play"></use></svg>
+            <span>Try live demo — no sign-up</span>
+          </button>
+          <p class="auth__divider"><span>or use your account</span></p>
+
           <div class="auth__tabs" role="tablist" aria-label="Account">
             <button class="auth__tab" id="tab-signin" role="tab" type="button" aria-selected="true" aria-controls="login-form">Sign in</button>
             <button class="auth__tab" id="tab-register" role="tab" type="button" aria-selected="false" aria-controls="register-form">Create account</button>
@@ -61,8 +67,20 @@
               </span>
               <span class="field-msg" id="password-msg"></span>
             </label>
+            <p class="auth__forgot"><button class="linklike" type="button" id="show-forgot">Forgot password?</button></p>
             <button class="btn btn--primary auth__submit" type="submit" id="login-submit">Sign in</button>
             <p class="auth__alt">New to ArchivalIQ? <button class="linklike" type="button" data-switch="register">Create an account</button></p>
+          </form>
+
+          <form id="forgot-form" novalidate hidden aria-labelledby="forgot-title">
+            <h2 id="forgot-title" class="auth__h2">Reset your password</h2>
+            <p class="auth__sub">Enter your account email. We will send a one-time link that expires in 30 minutes, or record your request for an administrator if email is not configured.</p>
+            <label class="field" for="forgot-email"><span>Email</span>
+              <input class="input" id="forgot-email" type="email" autocomplete="email" required aria-describedby="forgot-email-msg" />
+              <span class="field-msg" id="forgot-email-msg"></span>
+            </label>
+            <button class="btn btn--primary auth__submit" type="submit" id="forgot-submit">Request reset link</button>
+            <p class="auth__alt"><button class="linklike" type="button" data-switch="signin">Back to sign in</button></p>
           </form>
 
           <form id="register-form" role="tabpanel" aria-labelledby="tab-register" novalidate hidden>
@@ -93,7 +111,7 @@
             <p class="auth__alt">Already have an account? <button class="linklike" type="button" data-switch="signin">Sign in</button></p>
           </form>
         </div>
-        <p class="auth__note">New accounts get read-only viewer access after an administrator approves them.
+        <p class="auth__note">New accounts get instant read-only access to the synthetic demo. Only administrators can change data.
           <a href="/app/system-health.html">System health</a> is public.</p>
       </main>
     </div>

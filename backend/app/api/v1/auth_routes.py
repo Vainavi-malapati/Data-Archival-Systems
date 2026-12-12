@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -20,7 +21,7 @@ from app.auth import (
     verify_password,
 )
 from app.db.models import Role, User
-from app.services import audit
+from app.services import accounts, audit
 from app.services.common import now_utc
 
 router = APIRouter(prefix="/auth", tags=["auth"], dependencies=[Depends(require_csrf_header)])
@@ -120,7 +121,7 @@ def login(body: LoginRequest, request: Request, response: Response) -> dict[str,
 
 @router.post("/register", status_code=201)
 def register(body: RegisterRequest, request: Request, response: Response) -> dict[str, Any]:
-    """Create a viewer account that has NO access to organization data until an administrator approves it."""
+    """Create a read-only viewer: immediate access to synthetic demo data only; never administrator."""
     client = _client(request)
     limiter = request.app.state.register_limiter
     if not limiter.allowed(client):
@@ -136,7 +137,7 @@ def register(body: RegisterRequest, request: Request, response: Response) -> dic
             role_id=viewer.id,
             auth_provider="local",
             password_hash=hash_password(body.password),
-            approved=False,
+            approved=True,  # immediate read-only access to synthetic demo data (never admin)
             last_login_at=now_utc(),
         )
         s.add(user)
@@ -150,12 +151,159 @@ def register(body: RegisterRequest, request: Request, response: Response) -> dic
             actor_label=body.email,
             target_type="user",
             target_id=str(user.id),
-            details={"role": "viewer", "approved": False, "client": client},
+            details={"role": "viewer", "approved": True, "client": client},
         )
         token = make_token(request.app.state.session_secret, user)
         out = _user_out(s, user)
     _set_session(request, response, token)
     return out
+
+
+class EmailRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: str = Field(..., min_length=3, max_length=320)
+
+
+class ResetRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    token: str = Field(..., min_length=10, max_length=200)
+    password: str = Field(..., min_length=1, max_length=200)
+
+
+class ChangePasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    current_password: str = Field(..., min_length=1, max_length=200)
+    new_password: str = Field(..., min_length=1, max_length=200)
+
+
+@router.post("/demo")
+def try_demo(request: Request, response: Response) -> dict[str, Any]:
+    """'Try live demo': a short (2 h) read-only guest session on synthetic data. No registration needed."""
+    if not request.app.state.settings.guest_demo_enabled:
+        raise HTTPException(status_code=403, detail="The guest demo is disabled")
+    client = _client(request)
+    limiter = request.app.state.demo_limiter
+    if not limiter.allowed(client):
+        raise HTTPException(status_code=429, detail="Too many demo sessions from this network; try again later")
+    limiter.record_failure(client)
+    with request.app.state.session_factory() as s, s.begin():
+        guest = accounts.guest_user(s)
+        if not guest.is_active:
+            raise HTTPException(status_code=403, detail="The guest demo is disabled")
+        guest.last_login_at = now_utc()
+        audit.record(
+            s,
+            action="auth.guest_demo",
+            outcome="success",
+            actor_type="user",
+            actor_user_id=guest.id,
+            actor_label="guest",
+            details={"client": client},
+        )
+        token = make_token(request.app.state.session_secret, guest)
+        out = _user_out(s, guest)
+    _set_session(request, response, token)
+    return out
+
+
+@router.post("/forgot")
+def forgot_password(body: EmailRequest, request: Request) -> dict[str, Any]:
+    """Always returns the same message (no account enumeration). Emails a link only if SMTP is configured."""
+    client = _client(request)
+    limiter = request.app.state.forgot_limiter
+    if not limiter.allowed(client):
+        raise HTTPException(status_code=429, detail="Too many reset requests; try again later")
+    limiter.record_failure(client)
+    settings = request.app.state.settings
+    delivery = "email" if accounts.email_configured(settings) else "administrator"
+    with request.app.state.session_factory() as s, s.begin():
+        user = user_by_email(s, body.email)
+        if user is not None and user.is_active and not user.is_guest:
+            user.reset_requested_at = now_utc()
+            if delivery == "email":
+                token = accounts.issue_reset_token(s, user, issued_by="self-service email")
+                try:
+                    accounts.send_reset_email(settings, user.email, token)
+                except Exception:  # never reveal delivery problems per account
+                    audit.record(
+                        s,
+                        action="auth.reset_email_failed",
+                        outcome="failure",
+                        actor_type="system",
+                        target_type="user",
+                        target_id=str(user.id),
+                    )
+            audit.record(
+                s,
+                action="auth.reset_requested",
+                outcome="success",
+                actor_type="user",
+                actor_label=user.email,
+                target_type="user",
+                target_id=str(user.id),
+                details={"delivery": delivery, "client": client},
+            )
+    message = (
+        "If an account exists for that email, a reset link has been sent. It expires in 30 minutes."
+        if delivery == "email"
+        else "If an account exists for that email, your request has been recorded. Email delivery is not "
+        "configured on this server, so an administrator will send you a one-time reset link."
+    )
+    return {"message": message, "delivery": delivery}
+
+
+@router.post("/reset")
+def reset_password(body: ResetRequest, request: Request) -> dict[str, str]:
+    with request.app.state.session_factory() as s, s.begin():
+        try:
+            user = accounts.consume_reset_token(s, body.token, body.password)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        audit.record(
+            s,
+            action="auth.password_reset",
+            outcome="success",
+            actor_type="user",
+            actor_user_id=user.id,
+            actor_label=user.email,
+            target_type="user",
+            target_id=str(user.id),
+        )
+    return {"status": "Password updated. Sign in with your new password."}
+
+
+@router.post("/change-password")
+def change_password(body: ChangePasswordRequest, request: Request, response: Response) -> dict[str, str]:
+    me = current_user(request)
+    if me["is_guest"]:
+        raise HTTPException(status_code=403, detail="Guest demo sessions have no password; create an account instead")
+    problem = accounts.password_problem(body.new_password)
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
+    client = _client(request)
+    if not request.app.state.login_limiter.allowed(client):
+        raise HTTPException(status_code=429, detail="Too many attempts; wait a few minutes")
+    with request.app.state.session_factory() as s, s.begin():
+        user = s.get(User, uuid.UUID(me["id"]))
+        ok = verify_password(user.password_hash, body.current_password)
+        if ok:
+            user.password_hash = hash_password(body.new_password)
+            token = make_token(request.app.state.session_secret, user)  # other sessions are invalidated
+        audit.record(
+            s,
+            action="auth.password_changed",
+            outcome="success" if ok else "failure",
+            actor_type="user",
+            actor_user_id=user.id,
+            actor_label=user.email,
+            target_type="user",
+            target_id=str(user.id),
+        )
+    if not ok:
+        request.app.state.login_limiter.record_failure(client)
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+    _set_session(request, response, token)
+    return {"status": "Password changed. Other sessions have been signed out."}
 
 
 @router.post("/logout")

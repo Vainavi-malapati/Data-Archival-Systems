@@ -129,7 +129,9 @@ def active_forecaster(session: Session):
     return _load_bundle(str(path), mv.artifact_sha256), mv
 
 
-def forecast_objects(session: Session, dataset: Dataset, objects: list[StorageObject]) -> dict[uuid.UUID, dict]:
+def forecast_objects(
+    session: Session, dataset: Dataset, objects: list[StorageObject], extra_today: dict[uuid.UUID, int] | None = None
+) -> dict[uuid.UUID, dict]:
     """Features as of now (window ending now) -> predictions; upsert object_forecasts."""
     if not objects:
         return {}
@@ -137,6 +139,9 @@ def forecast_objects(session: Session, dataset: Dataset, objects: list[StorageOb
     now = now_utc()
     days = window_days(dataset)
     counts = daily_counts(session, objects, end=now, days=days)
+    for i, o in enumerate(objects):  # hypothetical extra accesses today (what-if; never persisted)
+        if extra_today and o.id in extra_today:
+            counts[i, -1] += int(extra_today[o.id])
     created = np.floor([day_index(o.object_created_at, now, days) for o in objects])
     sizes = np.array([o.size_bytes for o in objects], dtype=float)
     X = compute_features(counts, days, created, sizes)
@@ -186,8 +191,9 @@ def _decisions(
     dataset: Dataset,
     objects: list[StorageObject],
     rules_overrides: dict[uuid.UUID, Any] | None = None,
+    extra_today: dict[uuid.UUID, int] | None = None,
 ) -> list[tuple[StorageObject, Decision, Policy | None]]:
-    forecasts = forecast_objects(session, dataset, objects)
+    forecasts = forecast_objects(session, dataset, objects, extra_today)
     policies = {p.id: p for p in session.execute(select(Policy)).scalars()}
     now = now_utc()
     out = []
@@ -287,6 +293,36 @@ def generate_recommendations(
                 details=c,
             )
     return {"evaluated": len(objects), "outcomes": summary, "changed": changed}
+
+
+def what_if_accesses(session: Session, obj: StorageObject, extra: int) -> dict[str, Any]:
+    """Decision now vs. after `extra` hypothetical accesses today. Caller MUST roll back (nothing is saved)."""
+    dataset = session.get(Dataset, obj.dataset_id)
+
+    def summary(d: Decision) -> dict[str, Any]:
+        f = d.receipt["forecast"]
+        return {
+            "outcome": d.outcome,
+            "proposed_class": d.proposed_class,
+            "p7": f["p7"],
+            "p30": f["p30"],
+            "expected_30": f["expected_30"],
+            "savings": str(d.savings),
+            "explanation": d.explanation,
+            "reason_codes": list(d.reason_codes),
+        }
+
+    ((_, before, _),) = _decisions(session, dataset, [obj])
+    ((_, after, _),) = _decisions(session, dataset, [obj], extra_today={obj.id: extra})
+    return {
+        "object_id": str(obj.id),
+        "key": obj.key,
+        "extra_accesses": extra,
+        "before": summary(before),
+        "after": summary(after),
+        "changed": (before.outcome, before.proposed_class) != (after.outcome, after.proposed_class),
+        "note": "What-if preview only: nothing was saved and no other user is affected.",
+    }
 
 
 def approve(session: Session, rec_id: uuid.UUID, *, actor: str, live_mode: bool) -> dict[str, Any]:

@@ -115,7 +115,8 @@ async function load() {
     ], items));
     list.append(el("p", { class: "muted", text: "The most recently created dataset is the active dataset used by the console." }));
   }
-  root.append(list, el("div", { class: "grid-2" }, [generateCard(hasDemo), resetCard(hasDemo)]), importCard());
+  root.append(list, el("div", { class: "grid-2", "data-admin-only": true }, [generateCard(hasDemo), resetCard(hasDemo)]),
+    el("div", { "data-admin-only": true }, [importCard()]));
 }
 
 load();

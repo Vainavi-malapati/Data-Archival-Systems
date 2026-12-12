@@ -33,18 +33,55 @@ function setMsg(input, text, kind = "error") {
   input.setAttribute("aria-invalid", text && kind === "error" ? "true" : "false");
 }
 
+const forgotForm = $("forgot-form");
+
 function showTab(which) {
   const signin = which === "signin";
-  $("tab-signin").setAttribute("aria-selected", String(signin));
-  $("tab-register").setAttribute("aria-selected", String(!signin));
+  const forgot = which === "forgot";
+  $("tab-signin").setAttribute("aria-selected", String(signin || forgot));
+  $("tab-register").setAttribute("aria-selected", String(which === "register"));
   loginForm.hidden = !signin;
-  registerForm.hidden = signin;
-  $("auth-title").textContent = signin ? "Welcome back" : "Create your account";
-  $("auth-sub").textContent = signin ? "Sign in to your ArchivalIQ account." : "Register for read-only access. An administrator approves new accounts.";
-  document.title = `${signin ? "Sign in" : "Create account"} · ArchivalIQ`;
+  registerForm.hidden = which !== "register";
+  forgotForm.hidden = !forgot;
+  $("auth-title").textContent = which === "register" ? "Create your account" : forgot ? "Account recovery" : "Welcome back";
+  $("auth-sub").textContent = which === "register"
+    ? "Free account with instant read-only access to the synthetic demo."
+    : "Sign in to your ArchivalIQ account.";
+  document.title = `${which === "register" ? "Create account" : forgot ? "Reset password" : "Sign in"} · ArchivalIQ`;
   clear(status);
-  (signin ? $("email") : $("reg-name")).focus();
+  ({ signin: $("email"), register: $("reg-name"), forgot: $("forgot-email") })[which].focus();
 }
+
+$("show-forgot").addEventListener("click", () => {
+  $("forgot-email").value = $("email").value;
+  showTab("forgot");
+});
+
+forgotForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  clear(status);
+  const email = $("forgot-email");
+  if (!EMAIL_RE.test(email.value.trim())) return setMsg(email, "Enter a valid email address.");
+  setMsg(email, "");
+  const btn = $("forgot-submit");
+  btn.disabled = true;
+  btn.textContent = "Sending…";
+  const r = await apiSend("POST", "/api/v1/auth/forgot", { email: email.value.trim() });
+  btn.disabled = false;
+  btn.textContent = "Request reset link";
+  status.append(r.ok ? notice("ok", r.data.delivery === "email" ? "Check your email" : "Request recorded", r.data.message)
+    : notice("error", "Could not request a reset", r.error.message));
+});
+
+$("try-demo").addEventListener("click", async () => {
+  const btn = $("try-demo");
+  btn.disabled = true;
+  clear(status);
+  const r = await apiSend("POST", "/api/v1/auth/demo", {});
+  btn.disabled = false;
+  if (r.ok) return window.location.assign("/app/overview.html");
+  status.append(notice("error", "Demo unavailable", r.error.message));
+});
 
 $("tab-signin").addEventListener("click", () => showTab("signin"));
 $("tab-register").addEventListener("click", () => showTab("register"));

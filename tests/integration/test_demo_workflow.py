@@ -100,6 +100,29 @@ def test_full_demo_workflow(env):
     assert stats["by_source"]["live_simulator"] == 60
     assert client.post("/api/v1/simulator/burst", json={"object_id": burst_obj["id"], "count": 0}).status_code == 422
 
+    # 4b. Guest demo: read-only access to demo data; what-if sandbox never persists.
+    with TestClient(client.app) as guest:
+        guest.headers["X-Requested-With"] = "ArchivalIQ"
+        assert guest.post("/api/v1/auth/demo").json()["role"] == "viewer"
+        assert guest.get("/api/v1/objects").json()["total"] == 60
+        before_recs = client.get("/api/v1/recommendations", params={"page_size": 1}).json()["total"]
+        before_events = client.get("/api/v1/events/stats").json()["by_source"]
+        w = guest.post(f"/api/v1/objects/{burst_obj['id']}/what-if", json={"extra_accesses": 50})
+        assert w.status_code == 200, w.text
+        assert w.json()["before"]["p30"] <= w.json()["after"]["p30"]
+        assert client.get("/api/v1/recommendations", params={"page_size": 1}).json()["total"] == before_recs
+        assert client.get("/api/v1/events/stats").json()["by_source"] == before_events
+        assert guest.post(f"/api/v1/objects/{burst_obj['id']}/what-if", json={"extra_accesses": 0}).status_code == 422
+        assert guest.post("/api/v1/simulator/burst", json={"object_id": burst_obj["id"], "count": 5}).status_code == 403
+        assert guest.post("/api/v1/models/train").status_code == 403
+        assert guest.get("/api/v1/audit-logs").status_code == 403
+        assert (
+            guest.post(
+                "/api/v1/auth/change-password", json={"current_password": "x", "new_password": "abcdefgh12"}
+            ).status_code
+            == 403
+        )
+
     # 5. Policy what-if (nothing saved), then save -> new version.
     pols = {p["key"]: p for p in client.get("/api/v1/policies").json()["items"]}
     fin = pols["finance-records"]
@@ -175,6 +198,13 @@ def test_csv_import_validation(env):
     )
     assert r.status_code == 200, r.text
     assert r.json()["objects"] == 1 and r.json()["events"] == 2
+    assert [d["name"] for d in client.get("/api/v1/datasets").json()["items"]] == ["sample"]
+    with TestClient(client.app) as viewer:
+        viewer.headers["X-Requested-With"] = "ArchivalIQ"
+        assert viewer.post("/api/v1/auth/demo").status_code == 200
+        assert viewer.get("/api/v1/datasets").json()["items"] == []
+        assert viewer.get("/api/v1/objects").json()["total"] == 0
+        assert viewer.get("/api/v1/dashboard/summary").status_code == 200
     bad = client.post("/api/v1/datasets/import", params={"name": "x", "provenance": "SAMPLE"}, content="a,b\n1,2\n")
     assert bad.status_code == 422
     hist = client.post("/api/v1/datasets/import", params={"name": "x", "provenance": "HISTORICAL"}, content=good)

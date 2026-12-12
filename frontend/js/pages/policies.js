@@ -42,7 +42,7 @@ function editor(policy, classes, delays) {
   };
 
   const preview = button("Preview impact", { icon: "eye", testid: `preview-${policy.key}` });
-  const save = button("Save new version", { icon: "check", kind: "primary", testid: `save-${policy.key}` });
+  const save = button("Save new version", { icon: "check", kind: "primary", testid: `save-${policy.key}`, admin: true });
   preview.addEventListener("click", async () => {
     showLoading(result, "Re-running decisions with the proposed rules (nothing is saved)…");
     const res = await apiSend("POST", `/api/v1/policies/${policy.id}/preview`, { rules: collect() });

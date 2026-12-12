@@ -12,7 +12,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.api.v1.data import visible as data_visible
 from app.api.v1.deps import db, is_live, page_params, require_local_demo, row, ser
+from app.auth import demo_only
 from app.db.domain import (
     Experiment,
     ModelVersion,
@@ -92,8 +94,8 @@ class ExperimentRequest(Strict):
     days: int = Field(180, ge=150, le=365)
 
 
-def _dataset(session: Session):
-    ds = active_dataset(session)
+def _dataset(session: Session, request: Request):
+    ds = active_dataset(session, demo_only=demo_only(request))
     if ds is None:
         raise HTTPException(status_code=409, detail="No dataset loaded. Generate the demo dataset first.")
     return ds
@@ -125,8 +127,8 @@ def list_models(session: DB) -> dict[str, Any]:
 
 
 @router.post("/models/train", status_code=202)
-def train(session: DB, actor: Actor) -> dict[str, Any]:
-    ds = _dataset(session)
+def train(request: Request, session: DB, actor: Actor) -> dict[str, Any]:
+    ds = _dataset(session, request)
     job_id = queue.enqueue(session, "model.train", {"dataset_id": str(ds.id)}, priority=20)
     audit.record(
         session,
@@ -142,13 +144,14 @@ def train(session: DB, actor: Actor) -> dict[str, Any]:
 
 @router.get("/forecasts")
 def forecasts(
+    request: Request,
     session: DB,
     sort: str = Query("p30", pattern="^(p7|p30|expected_30|uncertainty)$"),
     order: str = Query("desc", pattern="^(asc|desc)$"),
     page: int = 1,
     page_size: int = 25,
 ) -> dict[str, Any]:
-    ds = active_dataset(session)
+    ds = active_dataset(session, request)
     if ds is None:
         return {"total": 0, "items": []}
     offset, limit = page_params(page, page_size)
@@ -173,9 +176,15 @@ def forecasts(
 # --------------------------------------------------------------------------- recommendations
 @router.get("/recommendations")
 def list_recommendations(
-    session: DB, outcome: str | None = None, status: str = "current", q: str = "", page: int = 1, page_size: int = 25
+    request: Request,
+    session: DB,
+    outcome: str | None = None,
+    status: str = "current",
+    q: str = "",
+    page: int = 1,
+    page_size: int = 25,
 ) -> dict[str, Any]:
-    ds = active_dataset(session)
+    ds = active_dataset(session, request)
     if ds is None:
         return {"items": [], "total": 0, "counts": {}}
     offset, limit = page_params(page, page_size)
@@ -205,17 +214,17 @@ def list_recommendations(
 
 
 @router.get("/recommendations/{rec_id}")
-def get_recommendation(rec_id: uuid.UUID, session: DB) -> dict[str, Any]:
+def get_recommendation(request: Request, rec_id: uuid.UUID, session: DB) -> dict[str, Any]:
     r = session.get(Recommendation, rec_id)
-    if r is None:
+    o = session.get(StorageObject, r.object_id) if r else None
+    if r is None or not data_visible(session, request, o):
         raise HTTPException(status_code=404, detail="recommendation not found")
-    o = session.get(StorageObject, r.object_id)
     return row(r, REC_FIELDS) | {"key": o.key, "receipt": r.receipt}
 
 
 @router.post("/recommendations/generate", status_code=202)
-def regenerate(session: DB, actor: Actor) -> dict[str, Any]:
-    ds = _dataset(session)
+def regenerate(request: Request, session: DB, actor: Actor) -> dict[str, Any]:
+    ds = _dataset(session, request)
     job_id = queue.enqueue(
         session, "recommendations.generate", {"dataset_id": str(ds.id), "trigger": "manual"}, priority=20
     )
@@ -273,13 +282,13 @@ def list_policies(session: DB) -> dict[str, Any]:
 
 
 @router.post("/policies/{policy_id}/preview")
-def preview_policy(policy_id: uuid.UUID, body: PolicyUpdate, session: DB) -> dict[str, Any]:
+def preview_policy(request: Request, policy_id: uuid.UUID, body: PolicyUpdate, session: DB) -> dict[str, Any]:
     """What-if: decisions for this policy's objects under current vs proposed rules. Nothing is saved."""
     p = session.get(Policy, policy_id)
     if p is None:
         raise HTTPException(status_code=404, detail="policy not found")
     proposed = _validate_rules(p, body.rules)
-    ds = _dataset(session)
+    ds = _dataset(session, request)
     objs = list(
         session.execute(
             select(StorageObject).where(StorageObject.policy_id == p.id, StorageObject.dataset_id == ds.id).limit(500)
@@ -315,7 +324,9 @@ def preview_policy(policy_id: uuid.UUID, body: PolicyUpdate, session: DB) -> dic
 
 
 @router.put("/policies/{policy_id}")
-def update_policy(policy_id: uuid.UUID, body: PolicyUpdate, session: DB, actor: Actor) -> dict[str, Any]:
+def update_policy(
+    request: Request, policy_id: uuid.UUID, body: PolicyUpdate, session: DB, actor: Actor
+) -> dict[str, Any]:
     p = session.get(Policy, policy_id, with_for_update=True)
     if p is None:
         raise HTTPException(status_code=404, detail="policy not found")
@@ -336,7 +347,7 @@ def update_policy(policy_id: uuid.UUID, body: PolicyUpdate, session: DB, actor: 
         target_id=p.key,
         details={"version": p.version, "before": old, "after": p.rules},
     )
-    ds = active_dataset(session)
+    ds = active_dataset(session, request)
     job_id = None
     if ds is not None:
         job_id = queue.enqueue(

@@ -266,3 +266,33 @@
     padding: var(--space-5) var(--space-4);
   }
 }
+
+.auth__divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.auth__divider::before,
+.auth__divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+}
+
+.auth__forgot {
+  margin: calc(var(--space-2) * -1) 0 0;
+  text-align: right;
+  font-size: var(--text-sm);
+}
+
+.auth__h2 {
+  font-size: var(--text-lg);
+  margin: 0;
+}

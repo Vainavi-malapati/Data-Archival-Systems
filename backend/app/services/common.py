@@ -48,8 +48,12 @@ def rules_for(policy: Policy | None) -> PolicyRules:
         )
 
 
-def active_dataset(session: Session) -> Dataset | None:
-    return session.execute(select(Dataset).order_by(Dataset.created_at.desc()).limit(1)).scalar_one_or_none()
+def active_dataset(session: Session, demo_only: bool = True) -> Dataset | None:
+    """Newest dataset. demo_only (the safe default) restricts to synthetic demonstration datasets."""
+    q = select(Dataset).order_by(Dataset.created_at.desc())
+    if demo_only:
+        q = q.where(Dataset.is_demo.is_(True))
+    return session.execute(q.limit(1)).scalar_one_or_none()
 
 
 def window_days(dataset: Dataset) -> int:

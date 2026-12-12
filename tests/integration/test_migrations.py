@@ -17,6 +17,7 @@ EXPECTED_TABLES = {
     "alembic_version",
     "roles",
     "users",
+    "password_reset_tokens",
     "audit_logs",
     "jobs",
     "worker_heartbeats",

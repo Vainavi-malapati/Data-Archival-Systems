@@ -12,11 +12,22 @@ from sqlalchemy import select
 from app.api.v1.deps import row
 from app.auth import require_admin
 from app.db.models import Role, User
-from app.services import audit
+from app.services import accounts, audit
 
 router = APIRouter(prefix="/users", tags=["users"])
 Admin = Annotated[dict, Depends(require_admin)]
-FIELDS = ("id", "email", "display_name", "auth_provider", "is_active", "approved", "created_at", "last_login_at")
+FIELDS = (
+    "id",
+    "email",
+    "display_name",
+    "auth_provider",
+    "is_active",
+    "approved",
+    "is_guest",
+    "created_at",
+    "last_login_at",
+    "reset_requested_at",
+)
 
 
 class UserUpdate(BaseModel):
@@ -79,3 +90,24 @@ def update_user(user_id: uuid.UUID, body: UserUpdate, request: Request, admin: A
             details={"email": user.email, "before": before, "after": after},
         )
         return row(user, FIELDS) | {"role": after["role"]}
+
+
+@router.post("/{user_id}/reset-link")
+def create_reset_link(user_id: uuid.UUID, request: Request, admin: Admin) -> dict[str, Any]:
+    """Administrator-assisted recovery: a one-time link (30 min) to hand to the user over a trusted channel."""
+    with request.app.state.session_factory() as s, s.begin():
+        user = s.get(User, user_id)
+        if user is None or user.is_guest:
+            raise HTTPException(status_code=404, detail="user not found")
+        token = accounts.issue_reset_token(s, user, issued_by=admin["email"])
+        audit.record(
+            s,
+            action="user.reset_link_issued",
+            outcome="success",
+            actor_type="user",
+            actor_label=admin["email"],
+            target_type="user",
+            target_id=str(user.id),
+            details={"email": user.email, "expires_minutes": 30},
+        )
+    return {"path": f"/app/reset.html?token={token}", "expires_minutes": 30, "email": user.email}

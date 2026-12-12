@@ -83,11 +83,29 @@ class User(Base):
     external_subject: Mapped[str | None] = mapped_column(Text)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     is_dev_account: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
-    # Self-registered users start unapproved (no access to organization data) until an admin approves.
+    # approved = may view (demo) data. Administrators can revoke it.
     approved: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    # Shared, password-less "Try live demo" principal (read-only, synthetic data only).
+    is_guest: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    reset_requested_at: Mapped[datetime | None] = _ts(nullable=True, default_now=False)
+
     created_at: Mapped[datetime] = _ts()
     updated_at: Mapped[datetime] = _ts()
     last_login_at: Mapped[datetime | None] = _ts(nullable=True, default_now=False)
+
+
+class PasswordResetToken(Base):
+    """Single-use, expiring reset token. Only the SHA-256 of the token is stored."""
+
+    __tablename__ = "password_reset_tokens"
+    __table_args__ = (Index("ix_password_reset_tokens_user_id", "user_id"),)
+
+    token_hash: Mapped[str] = mapped_column(Text, primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    created_at: Mapped[datetime] = _ts()
+    expires_at: Mapped[datetime] = _ts(default_now=False)
+    used_at: Mapped[datetime | None] = _ts(nullable=True, default_now=False)
+    issued_by: Mapped[str] = mapped_column(Text, nullable=False)
 
 
 class AuditLog(Base):

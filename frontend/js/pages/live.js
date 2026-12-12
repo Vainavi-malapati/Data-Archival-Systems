@@ -4,7 +4,7 @@ import { apiGet, apiSend, qs } from "../api/client.js";
 import { canvasBox, chart } from "../components/charts.js";
 import { append, clear, el, icon } from "../components/dom.js";
 import { mountShell } from "../components/shell.js";
-import { button, card, classBadge, field, fmt, getParam, notice, outcomeBadge, showError, table, toast } from "../components/ui.js";
+import { adminOnly, button, card, classBadge, field, fmt, getParam, notice, outcomeBadge, showError, table, toast } from "../components/ui.js";
 
 mountShell({ pageId: "live" });
 const root = document.getElementById("page-root");
@@ -56,17 +56,38 @@ single.addEventListener("click", () => sendBurst(1));
 burst.addEventListener("click", () => sendBurst(Math.max(1, Math.min(200, Number(burstSize.value) || 1))));
 
 let st;
+const whatIfCount = el("input", { class: "input", type: "number", min: "1", max: "200", value: "40", id: "what-if-count" });
+const whatIfOut = el("div", { dataset: { testid: "what-if-result" } });
+function whatIfCard() {
+  const run = button("Run what-if (not saved)", { icon: "eye", kind: "primary", testid: "run-what-if" });
+  run.addEventListener("click", async () => {
+    if (!selected) return toast("Select an object first", "error");
+    const r = await apiSend("POST", `/api/v1/objects/${selected}/what-if`, { extra_accesses: Math.max(1, Math.min(200, Number(whatIfCount.value) || 1)) });
+    clear(whatIfOut);
+    if (!r.ok) return whatIfOut.append(notice("error", "What-if failed", r.error.message));
+    const d = r.data;
+    whatIfOut.append(
+      notice(d.changed ? "ok" : "warn", d.changed ? "The recommendation would change" : "The recommendation would not change", d.note),
+      el("div", { class: "row" }, [el("strong", { text: "Now:" }), outcomeBadge(d.before.outcome), `→ ${d.before.proposed_class}`, el("strong", { text: "After:" }), outcomeBadge(d.after.outcome), `→ ${d.after.proposed_class}`]),
+      el("p", { class: "explain", text: d.after.explanation }),
+    );
+  });
+  return card("Sandbox: what-if access burst (isolated, nothing is saved)", "eye", [
+    el("div", { class: "form-grid" }, [field("Search objects", search), field("Selected object", picker), field("Hypothetical accesses today", whatIfCount), run]),
+    whatIfOut,
+  ]);
+}
 search.addEventListener("input", () => { clearTimeout(st); st = setTimeout(loadPicker, 300); });
 
-root.append(card("Simulator controls", "radio", [
+root.append(whatIfCard(), adminOnly(card("Simulator controls (administrators)", "radio", [
   el("div", { class: "row" }, [pulse, statusText]),
   el("div", { class: "form-grid" }, [
     field("Event rate", el("div", { class: "stack" }, [rate, rateLabel])),
     el("label", { class: "check", for: "target-only" }, [targetMode, "Send simulator events only to the selected object"]),
     el("div", { class: "row" }, [start, pause, stop]),
   ]),
-  el("div", { class: "form-grid" }, [field("Search objects", search), field("Selected object", picker), field("Burst size", burstSize), el("div", { class: "row" }, [single, burst])]),
-]));
+  el("div", { class: "form-grid" }, [field("Burst size", burstSize), el("div", { class: "row" }, [single, burst])]),
+])));
 
 const objectBox = el("div");
 const statsBox = el("div", { class: "kpis" });
