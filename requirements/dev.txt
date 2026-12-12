@@ -1,0 +1,10 @@
+# Development, quality and test dependencies (direct, pinned). See ADR-010.
+-r runtime.txt
+ruff==0.17.7
+bandit==1.9.4
+pip-audit==2.10.1
+pytest==9.2.0
+pytest-cov==7.1.0
+httpx==0.29.0
+pytest-playwright==0.10.0
+playwright==1.66.0

@@ -1,0 +1,66 @@
+# ---- Secrets and local configuration (never commit) ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+credentials
+.aws/
+
+# ---- Python ----
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# ---- Test artefacts ----
+test-results/
+playwright-report/
+reports/
+
+# ---- Data: raw/interim/processed/synthetic data are never committed ----
+# Only manifests, the schema-only README files and the small labelled sample are tracked.
+data/raw/**
+data/interim/**
+data/processed/**
+data/synthetic/**
+!data/**/README.md
+!data/**/.gitkeep
+
+# ---- Models and experiment outputs ----
+artifacts/
+models/
+*.joblib
+*.pkl
+*.pickle
+*.ubj
+research/outputs/
+
+# ---- Reference papers (copyrighted or large) ----
+references/
+
+# ---- Terraform ----
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+
+# ---- OS / editors ----
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

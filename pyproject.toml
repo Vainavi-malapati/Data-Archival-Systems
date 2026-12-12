@@ -1,0 +1,49 @@
+[project]
+name = "archivaliq"
+version = "0.1.0"
+description = "Adaptive, event-driven, policy-governed archival recommendation and management for Amazon S3."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12,<3.13"
+# Dependencies are pinned in requirements/*.txt (ADR-010); this file holds tool configuration.
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["backend", "tests"]
+extend-exclude = ["frontend/vendor"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "N", "SIM", "C4", "DTZ", "RUF", "PT"]
+ignore = []
+
+[tool.ruff.lint.per-file-ignores]
+# assert is the pytest idiom; test fixtures use fixed non-secret strings.
+"tests/**" = ["S101", "S105", "S106", "S603", "S607"]
+"backend/alembic/versions/*" = ["N999"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+pythonpath = ["backend"]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+  "unit: fast tests without external services",
+  "integration: tests requiring a disposable PostgreSQL database (TEST_DATABASE_URL)",
+  "e2e: browser tests (Playwright) against real API and worker processes",
+  "live: tests against real AWS resources; never run without explicit approval",
+]
+
+[tool.coverage.run]
+source = ["backend/app"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv", "frontend"]
