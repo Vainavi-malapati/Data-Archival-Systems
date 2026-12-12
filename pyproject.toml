@@ -8,26 +8,30 @@ requires-python = ">=3.12,<3.13"
 # Dependencies are pinned in requirements/*.txt (ADR-010); this file holds tool configuration.
 
 [tool.ruff]
-line-length = 100
+line-length = 120
 target-version = "py312"
-src = ["backend", "tests"]
+src = ["backend", "tests", "."]
 extend-exclude = ["frontend/vendor"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "N", "SIM", "C4", "DTZ", "RUF", "PT"]
-ignore = []
+# N803/N806: scikit-learn convention of upper-case X for feature matrices.
+ignore = ["N803", "N806"]
 
 [tool.ruff.lint.per-file-ignores]
 # assert is the pytest idiom; test fixtures use fixed non-secret strings.
-"tests/**" = ["S101", "S105", "S106", "S603", "S607"]
-"backend/alembic/versions/*" = ["N999"]
+"tests/**" = ["S101", "S105", "S106", "S603", "S607", "PT011", "PT018", "E501"]
+"backend/alembic/versions/*" = ["N999", "E501"]
+"backend/app/services/experiments.py" = ["E501"]
+"archival_core/decision.py" = ["E501"]
+"scripts/frontend/build_pages.py" = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["app"]
+known-first-party = ["app", "archival_core"]
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-pythonpath = ["backend"]
+pythonpath = ["backend", "."]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = [

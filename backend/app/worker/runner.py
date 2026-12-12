@@ -50,6 +50,7 @@ class Worker:
         self._stop = threading.Event()
         self._hb_thread: threading.Thread | None = None
         self._last_reclaim = 0.0
+        self._background: list[tuple[float, object]] = []
 
     # ----------------------------------------------------------------- heartbeat
     def beat(self, status: str = "running") -> bool:
@@ -100,9 +101,7 @@ class Worker:
                     f"no handler registered for job_type {job.job_type!r}",
                     permanent=True,
                 )
-            _log.error(
-                "job has no handler", extra={"job_id": str(job.id), "job_type": job.job_type}
-            )
+            _log.error("job has no handler", extra={"job_id": str(job.id), "job_type": job.job_type})
             self.jobs_processed += 1
             return True
 
@@ -154,16 +153,27 @@ class Worker:
                     details={"version": __version__, "hostname": self.hostname, "pid": self.pid},
                 )
         except SQLAlchemyError as exc:
-            _log.warning(
-                "audit write failed", extra={"action": action, "error_type": type(exc).__name__}
-            )
+            _log.warning("audit write failed", extra={"action": action, "error_type": type(exc).__name__})
+
+    def _background_loop(self, interval: float, fn) -> None:
+        while not self._stop.wait(interval):
+            try:
+                fn()
+            except Exception:  # a background task must never kill the worker
+                _log.exception("background task failed", extra={"task": getattr(fn, "__name__", "task")})
+
+    def add_background_task(self, interval: float, fn) -> None:
+        """Run fn every `interval` seconds on its own thread (e.g. the live event simulator)."""
+        self._background.append((interval, fn))
 
     def start(self) -> None:
         self.beat("running")
         self._audit("worker.started")
-        self._hb_thread = threading.Thread(
-            target=self._heartbeat_loop, name="heartbeat", daemon=True
-        )
+        for interval, fn in getattr(self, "_background", []):
+            threading.Thread(
+                target=self._background_loop, args=(interval, fn), daemon=True, name=getattr(fn, "__name__", "task")
+            ).start()
+        self._hb_thread = threading.Thread(target=self._heartbeat_loop, name="heartbeat", daemon=True)
         self._hb_thread.start()
         _log.info(
             "worker started",

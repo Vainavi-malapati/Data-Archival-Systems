@@ -2,92 +2,85 @@
 
 > **Predict access. Optimize costs. Archive with confidence.**
 
-ArchivalIQ is an adaptive, event-driven, policy-governed archival recommendation and management system for Amazon S3. It comes with a reproducible research framework.
+ArchivalIQ is an adaptive, event-driven, policy-governed archival recommendation system for Amazon S3 object storage, with a reproducible research framework.
 
 *Academic title:* Adaptive Data Archival for Event-Driven Cloud Object Storage Using Access-Pattern Forecasting and Cost-Aware Policies. B.Tech CSE capstone, Mohan Babu University, Batch A11-1 (2026–2027), guided by Mrs. V. Jyothi.
 
-## Current status
+## Current status: local demonstration build
 
-**Milestone M1: Foundation.** The following works today:
+The build runs fully offline on an 8 GB laptop, using **synthetic data**, **simulated costs** (demonstration pricing assumptions, not verified AWS prices) and **simulated storage-class changes**. No AWS resources are read or modified.
 
-- Docker Compose stack: PostgreSQL 16, a one-shot migration job, the FastAPI API and a background worker.
-- Health and readiness APIs that report real database, migration and worker-heartbeat status.
-- A PostgreSQL-backed job queue (no job types are registered yet).
-- The console's design system (light and dark themes), landing page and **System Health** page.
-- Startup configuration validation that blocks unsafe live-mode or production settings.
+Working end to end:
 
-All other capabilities (forecasting, cost and policy engine, recommendations, AWS integration, research lab) are specified but **not yet implemented**. See `TASKS.md` and `docs/MEMORY.md`.
+| Capability | Where |
+|---|---|
+| Seeded synthetic workload generator, dataset manifest, CSV import, safe demo reset | Datasets page, `archival_core/workload.py` |
+| Object explorer and details: search, filters, pagination, access-history chart | Object explorer |
+| Forecasting: recency and moving-average baselines, Logistic Regression and Random Forest; purged chronological splits; isotonic calibration; checksum-verified model registry | Access intelligence, `archival_core/forecasting.py` |
+| Cost engine: storage, requests, retrieval, restore, transition, minimum duration, minimum billable size, early exit, metadata overhead, commitment beyond the horizon | Cost simulator, `archival_core/cost.py` |
+| Policy Shield: allowed classes, protected objects, retrieval SLA, savings thresholds, residency, cooldown, history, uncertainty; ALLOW / DENY / DEFER; what-if preview; versioned edits | Policy management, `archival_core/policy.py` |
+| Recommendations: KEEP / TRANSITION / DEFER / BLOCKED with decision receipts and explanations; approve or reject | Recommendations, `archival_core/decision.py` |
+| Live event simulation through the real ingestion pipeline, dedup, event-triggered re-evaluation | Live activity, `backend/app/services/events.py` |
+| Simulated migration (revalidation, audit, cooldown follow-up) and simulated restore | Recommendations / Object details |
+| Research laboratory: replay of B1–B5 plus ablations A1–A3, CSV/JSON exports, 9 figures | Research laboratory, Results & reports |
+| Audit log, system health, light and dark themes, responsive layout | Audit log, System health |
 
-## Quick start (local mode, no AWS credentials)
+Actual experiment results, including negative ones, are in [`docs/DEMO_RESULTS.md`](docs/DEMO_RESULTS.md). Limitations are in [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 
-Prerequisites: Docker Desktop (with Compose v2) and Git. For running tests on the host you also need Python 3.12.
+## Quick start
+
+Prerequisites: Docker Desktop (running) and Git.
 
 ```powershell
 git clone https://github.com/Vainavi-malapati/Data-Archival-Systems.git
 cd Data-Archival-Systems
-Copy-Item .env.example .env
-# Edit .env: replace BOTH occurrences of the placeholder password (POSTGRES_PASSWORD and inside DATABASE_URL)
-docker compose up --build -d
-docker compose ps
+powershell -ExecutionPolicy Bypass -File scripts\demo.ps1          # start + create demo data if none exists
+powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 -Reset   # fresh demo data (asks for confirmation)
 ```
 
-Open http://127.0.0.1:8000/ for the landing page, or http://127.0.0.1:8000/app/system-health.html for System Health.
+Open **http://127.0.0.1:8000/app/overview.html**. The step-by-step demo script is in [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md).
 
-```powershell
-curl.exe -s http://127.0.0.1:8000/api/v1/health/live
-curl.exe -s http://127.0.0.1:8000/api/v1/health/ready
-docker compose down          # stop; data volume is kept
-```
+Manual alternative: `Copy-Item .env.example .env`, replace both placeholder passwords, then run `docker compose up --build -d`.
 
 ## Developer setup and tests
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements/dev.txt -c requirements/constraints.txt
-.\.venv\Scripts\python -m playwright install chromium     # browser for E2E tests (user cache, no admin rights)
+.\.venv\Scripts\python -m playwright install chromium
 
-# Lint and security checks
-.\.venv\Scripts\ruff check .
-.\.venv\Scripts\ruff format --check .
-.\.venv\Scripts\bandit -c pyproject.toml -r backend
+.\.venv\Scripts\ruff check . ; .\.venv\Scripts\ruff format --check .
+.\.venv\Scripts\bandit -c pyproject.toml -r backend scripts archival_core
 .\.venv\Scripts\pip-audit -r requirements/runtime.txt
 
-# Unit tests (no database)
 .\.venv\Scripts\python -m pytest -m unit
-
-# Integration and E2E tests need a DISPOSABLE database whose name ends in _test
 docker compose up -d db
-docker compose exec db createdb -U archivaliq archivaliq_test
+docker compose exec db createdb -U archivaliq archivaliq_test     # disposable test DB (name must end in _test)
 $env:TEST_DATABASE_URL = "postgresql+psycopg://archivaliq:<your-password>@127.0.0.1:55432/archivaliq_test"
-.\.venv\Scripts\python -m pytest
+.\.venv\Scripts\python -m pytest --cov
 ```
 
 ## Repository layout
 
 | Path | Responsibility |
 |---|---|
-| `backend/app/` | FastAPI application, configuration, database models, services, job queue, worker |
-| `backend/alembic/` | Database migrations |
-| `frontend/` | HTML/CSS/vanilla-JS console (served same-origin by the API) |
-| `infrastructure/docker/` | Container image definition |
-| `requirements/` | Pinned dependencies (runtime, dev, constraints lock) |
-| `tests/` | Unit, integration and E2E tests |
-| `docs/` | Product, architecture, security, research and operations documentation |
-| `.kiro/` | Kiro steering and feature specifications |
-
-Further directories (`archival_core/`, `ml/`, `research/`, `aws_adapter/`, `configs/`, `data/`, `scripts/`) are created by the specs that first need them.
-
-## Documentation
-
-Start with `docs/PRD.md` (what and why), `docs/SRS.md` (requirements), `docs/ARCHITECTURE.md` (how), `docs/RULES.md` (how we work) and `TASKS.md` (progress).
+| `archival_core/` | Pure decision core shared by the app and the replay simulator: pricing, cost, policy, features, forecasting, decision, workload, replay |
+| `backend/app/` | FastAPI API, services, job queue, worker (handlers, live simulator thread) |
+| `backend/alembic/` | Migrations `0001_foundation`, `0002_domain` |
+| `frontend/` | HTML/CSS/vanilla-JS console (13 pages), vendored Chart.js and Lucide |
+| `configs/pricing/` | Versioned pricing (demonstration assumptions, `verified = false`) |
+| `scripts/` | `demo.ps1`; frontend build helpers |
+| `tests/` | Unit, integration and Playwright E2E tests |
+| `docs/` | Specifications, demo guide, results (`docs/results/`), limitations |
 
 ## Safety defaults
 
-- No AWS access in local or research mode.
-- Cloud mutations are disabled by default and require live mode, explicit configuration and per-operation administrator approval.
-- Objects are never deleted automatically.
-- Sample and synthetic data are always labelled.
+- No AWS access.
+- Live mode refuses demo actions and simulated execution.
+- Objects are never deleted.
+- Demo reset touches only datasets flagged as demo data.
+- Every page labels data provenance and the simulated nature of costs and operations.
 
 ## Licence
 
-MIT. See `LICENSE`. Third-party datasets are **not** included and have their own terms (`docs/DATASET_CATALOG.md`).
+MIT. See `LICENSE`. Third-party datasets are not included (`docs/DATASET_CATALOG.md`).

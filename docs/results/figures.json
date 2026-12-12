@@ -1,0 +1,14 @@
+{
+  "captions": {
+    "access_frequency_distribution.png": "Distribution of total accesses per object (evaluation workload, first seed).",
+    "historical_access_patterns.png": "Daily accesses by behaviour profile (evaluation workload, first seed).",
+    "forecasting_model_comparison.png": "Test-split PR-AUC and Brier score of forecasting models (independent training workload).",
+    "storage_class_distribution.png": "Final storage-class distribution per strategy (first seed).",
+    "total_cost_comparison.png": "Total simulated cost per strategy (mean and std over seeds).",
+    "cost_component_breakdown.png": "Simulated cost components per strategy (mean over seeds).",
+    "migration_comparison.png": "Migrations and migration reversals per strategy (mean over seeds).",
+    "violation_comparison.png": "Policy violations, retrieval-SLA violations and unexpected archived accesses (mean over seeds).",
+    "ablation_results.png": "Ablations of the proposed framework: total cost and migrations (mean over seeds)."
+  },
+  "experiment_id": "6a5d6a8f-6cb8-40bc-9038-7bff13642d4f"
+}

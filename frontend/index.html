@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/css/base.css" />
     <link rel="stylesheet" href="/css/layout.css" />
     <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/app.css" />
     <script type="module" src="/js/pages/landing.js"></script>
   </head>
   <body>
@@ -36,24 +37,27 @@
           machine learning cannot override.
         </p>
         <div class="landing__actions">
-          <a class="btn btn--primary" href="/app/system-health.html">Open system health</a>
+          <a class="btn btn--primary" href="/app/overview.html">Open the console</a>
+          <a class="btn btn--secondary" href="/app/system-health.html">Open system health</a>
         </div>
       </section>
 
       <section aria-labelledby="capabilities-title">
-        <h2 id="capabilities-title">Planned capabilities</h2>
+        <h2 id="capabilities-title">Capabilities in this local demonstration</h2>
         <p class="muted">
-          These are proposed engineering capabilities whose effectiveness will be evaluated experimentally. Only the
-          system health console is available in this release.
+          This build runs entirely locally on SYNTHETIC data with SIMULATED costs and storage-class changes. No AWS
+          resources are read or modified. Effectiveness is evaluated experimentally in the Research laboratory; it is
+          not assumed.
         </p>
         <ul class="feature-list">
-          <li><strong>Predictive access intelligence</strong><span class="status badge">In development</span></li>
-          <li><strong>Counterfactual cost simulator</strong><span class="status badge">In development</span></li>
-          <li><strong>Policy shield</strong><span class="status badge">In development</span></li>
-          <li><strong>Uncertainty-aware decisions</strong><span class="status badge">In development</span></li>
-          <li><strong>Anti-thrashing controller</strong><span class="status badge">In development</span></li>
-          <li><strong>Event-driven adaptation</strong><span class="status badge">In development</span></li>
-          <li><strong>Storage digital twin &amp; research lab</strong><span class="status badge">In development</span></li>
+          <li><strong>Predictive access intelligence</strong><span class="status badge badge--ok">Available</span></li>
+          <li><strong>Counterfactual cost simulator</strong><span class="status badge badge--ok">Available</span></li>
+          <li><strong>Policy shield</strong><span class="status badge badge--ok">Available</span></li>
+          <li><strong>Uncertainty-aware decisions</strong><span class="status badge badge--warn">Provisional method</span></li>
+          <li><strong>Anti-thrashing controller</strong><span class="status badge badge--ok">Available</span></li>
+          <li><strong>Event-driven adaptation</strong><span class="status badge badge--ok">Local simulation</span></li>
+          <li><strong>Research laboratory &amp; replay</strong><span class="status badge badge--ok">Available</span></li>
+          <li><strong>Live AWS integration</strong><span class="status badge">Not in this build</span></li>
         </ul>
       </section>
     </main>

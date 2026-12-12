@@ -20,5 +20,6 @@ references
 research/outputs
 infrastructure/terraform
 scripts
+artifacts
 *.md
 !frontend/vendor/README.md

@@ -11,7 +11,7 @@ from logging.config import fileConfig
 from sqlalchemy import create_engine, pool
 
 from alembic import context
-from app.db import models  # noqa: F401  (registers tables on Base.metadata)
+from app.db import domain, models  # noqa: F401  (registers tables on Base.metadata)
 from app.db.base import Base
 
 config = context.config
@@ -43,9 +43,7 @@ def run_migrations_offline() -> None:
 def run_migrations_online() -> None:
     connectable = config.attributes.get("connection")
     if connectable is not None:
-        context.configure(
-            connection=connectable, target_metadata=target_metadata, compare_type=True
-        )
+        context.configure(connection=connectable, target_metadata=target_metadata, compare_type=True)
         with context.begin_transaction():
             context.run_migrations()
         return

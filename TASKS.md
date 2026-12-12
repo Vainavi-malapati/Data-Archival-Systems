@@ -6,6 +6,26 @@ Execution order (ADR-009): 01 â†’ 02 â†’ 04 â†’ 03 â†’ 05 â
 
 Effort is a rough estimate in team-days and will be re-estimated once team assignments are known.
 
+## URGENT: Demonstration scope (2026-12-12, branch `feature/demo-p0`)
+
+Status is verified by tests and the browser rehearsal (`docs/MEMORY.md`).
+
+| ID | Feature | Status |
+|---|---|---|
+| P0-A | Synthetic workload generator, manifest, persistence, CSV import | [x] |
+| P0-B | Object explorer and details with history chart | [x] |
+| P0-C | Cost engine (3 classes, all components) and cost simulator | [x] (pricing is labelled demonstration assumptions) |
+| P0-D | Policy Shield, Policy management with what-if preview | [x] |
+| P0-E | Forecasting (baselines, LR, RF, count model), purged splits, calibration, metrics | [x] (uncertainty method provisional) |
+| P0-F | Recommendation engine, decision receipts, Recommendations page | [x] |
+| P0-G | Live event simulator through the real ingestion pipeline with re-evaluation | [x] |
+| P0-H | Simulated migration with revalidation, audit, cooldown; simulated restore | [x] |
+| P0-I | Professional frontend (13 pages, dashboard from backend data) | [x] |
+| P0-J | Research replay B1–B5 plus ablations A1–A3 | [x] (base-paper strategy not reproduced) |
+| P0-K | Figures (9 PNG) and CSV/JSON exports | [x] |
+| P1 | Audit log page; demo start/reset script | [x] |
+| P1 | Local authentication | [ ] deferred (all actions attributed to a labelled demo actor) |
+| P2 | Cloud deployment, Cognito, live AWS, real datasets | [ ] deferred, see `docs/KNOWN_LIMITATIONS.md` |
 ## Milestones
 
 | Milestone | Specs | Depends on | Effort | Exit criteria |

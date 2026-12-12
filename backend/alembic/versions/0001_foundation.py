@@ -26,9 +26,7 @@ def upgrade() -> None:
         sa.Column("id", sa.SmallInteger(), autoincrement=False, nullable=False),
         sa.Column("name", sa.Text(), nullable=False),
         sa.Column("description", sa.Text(), nullable=False),
-        sa.CheckConstraint(
-            "name IN ('administrator', 'viewer')", name=op.f("ck_roles_name_allowed")
-        ),
+        sa.CheckConstraint("name IN ('administrator', 'viewer')", name=op.f("ck_roles_name_allowed")),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_roles")),
         sa.UniqueConstraint("name", name=op.f("uq_roles_name")),
     )
@@ -64,9 +62,7 @@ def upgrade() -> None:
         sa.Column("created_at", _TS, server_default=sa.func.now(), nullable=False),
         sa.Column("updated_at", _TS, server_default=sa.func.now(), nullable=False),
         sa.Column("last_login_at", _TS, nullable=True),
-        sa.CheckConstraint(
-            "auth_provider IN ('local', 'cognito')", name=op.f("ck_users_auth_provider_allowed")
-        ),
+        sa.CheckConstraint("auth_provider IN ('local', 'cognito')", name=op.f("ck_users_auth_provider_allowed")),
         sa.CheckConstraint(
             "auth_provider <> 'local' OR password_hash IS NOT NULL",
             name=op.f("ck_users_local_requires_password_hash"),
@@ -136,9 +132,7 @@ def upgrade() -> None:
         sa.Column("run_after", _TS, server_default=sa.func.now(), nullable=False),
         sa.Column("locked_by", sa.Text(), nullable=True),
         sa.Column("locked_at", _TS, nullable=True),
-        sa.Column(
-            "cancel_requested", sa.Boolean(), server_default=sa.text("false"), nullable=False
-        ),
+        sa.Column("cancel_requested", sa.Boolean(), server_default=sa.text("false"), nullable=False),
         sa.Column("last_error", sa.Text(), nullable=True),
         sa.Column("idempotency_key", sa.Text(), nullable=True),
         sa.Column("progress", sa.REAL(), nullable=True),

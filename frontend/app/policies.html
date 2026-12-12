@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Policy management · ArchivalIQ</title>
+    <link rel="icon" href="data:," />
+    <script src="/js/theme-init.js"></script>
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/app.css" />
+    <script type="module" src="/js/pages/policies.js"></script>
+  </head>
+  <body data-page="policies">
+    <a class="skip-link" href="#content">Skip to main content</a>
+    <div class="app">
+      <aside class="sidebar" id="sidebar" aria-label="Primary">
+        <a class="brand" href="/">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="/vendor/lucide/sprite.svg#archive"></use></svg>
+          <span>ArchivalIQ</span>
+        </a>
+        <nav id="primary-nav" aria-label="Console"></nav>
+      </aside>
+      <div class="main">
+        <header class="topbar">
+          <button class="btn btn--ghost btn--icon menu-button" id="menu-button" type="button" aria-controls="sidebar"
+            aria-expanded="false" aria-label="Open navigation"></button>
+          <p class="topbar__title">Console</p>
+          <button class="btn btn--ghost btn--icon" id="theme-toggle" type="button" aria-pressed="false" aria-label="Dark theme"></button>
+        </header>
+        <div class="mode-banner" id="mode-banner" role="region" aria-label="Operating mode" aria-live="polite">
+          <span class="muted">Loading operating mode…</span>
+        </div>
+        <main id="content" class="content" tabindex="-1">
+          <div class="page-header">
+            <div>
+              <h1>Policy management</h1>
+              <p>Policy Shield rules. Preview the impact of a change before saving it.</p>
+            </div>
+            <div class="toolbar" id="page-actions"></div>
+          </div>
+          <div id="page-root" class="stack"></div>
+          <noscript><p class="state state--error">This console requires JavaScript.</p></noscript>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

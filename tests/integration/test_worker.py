@@ -38,9 +38,7 @@ def _status(session_factory, job_id):
 
 def test_successful_handler(session_factory):
     seen = []
-    w = _worker(
-        session_factory, {"echo": lambda ctx: seen.append(ctx.payload) or {"n": ctx.payload["n"]}}
-    )
+    w = _worker(session_factory, {"echo": lambda ctx: seen.append(ctx.payload) or {"n": ctx.payload["n"]}})
     job_id = _enqueue(session_factory, "echo", {"n": 7})
     assert w.run_once() is True
     job = _status(session_factory, job_id)
@@ -122,10 +120,7 @@ def test_heartbeat_uses_database_time(session_factory, migrated_engine):
     assert w.beat() is True
     with migrated_engine.connect() as conn:
         age = conn.execute(
-            text(
-                "SELECT extract(epoch FROM now() - last_seen_at) "
-                "FROM worker_heartbeats WHERE worker_id = :i"
-            ),
+            text("SELECT extract(epoch FROM now() - last_seen_at) FROM worker_heartbeats WHERE worker_id = :i"),
             {"i": w.worker_id},
         ).scalar_one()
     assert 0 <= float(age) < 5

@@ -11,9 +11,7 @@ from app.main import create_app
 pytestmark = pytest.mark.integration
 
 # Closed port on localhost: the driver fails fast with a real connection error.
-UNREACHABLE_DB_URL = (
-    "postgresql+psycopg://archivaliq:not-a-real-password@127.0.0.1:1/archivaliq_test"
-)
+UNREACHABLE_DB_URL = "postgresql+psycopg://archivaliq:not-a-real-password@127.0.0.1:1/archivaliq_test"
 
 
 def _insert_heartbeat(engine, worker_id: str, age_seconds: float, status: str = "running") -> None:
@@ -84,9 +82,7 @@ def test_stale_worker_makes_not_ready(client_factory, migrated_engine):
 
 def test_stopped_worker_is_not_counted(client_factory, migrated_engine):
     _insert_heartbeat(migrated_engine, "w-stopped", age_seconds=1, status="stopped")
-    assert client_factory().get("/api/v1/health/ready").json()["checks"]["worker"]["status"] == (
-        "missing"
-    )
+    assert client_factory().get("/api/v1/health/ready").json()["checks"]["worker"]["status"] == ("missing")
 
 
 def test_worker_optional_when_configured(client_factory, migrated_engine):

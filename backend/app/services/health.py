@@ -78,20 +78,14 @@ def check_migrations(engine: Engine, head: str, *, db_ok: bool) -> CheckResult:
     except ProgrammingError:
         return CheckResult("migrations", "unknown", True, "alembic_version table not found", data)
     except SQLAlchemyError as exc:
-        return CheckResult(
-            "migrations", "unknown", True, f"query failed ({type(exc).__name__})", data
-        )
+        return CheckResult("migrations", "unknown", True, f"query failed ({type(exc).__name__})", data)
     data["current_revision"] = current
     if current == head:
         return CheckResult("migrations", OK, True, None, data)
-    return CheckResult(
-        "migrations", "pending", True, "database is not at the expected revision", data
-    )
+    return CheckResult("migrations", "pending", True, "database is not at the expected revision", data)
 
 
-def check_worker(
-    session: Session | None, *, stale_after_seconds: float, required: bool, db_ok: bool
-) -> CheckResult:
+def check_worker(session: Session | None, *, stale_after_seconds: float, required: bool, db_ok: bool) -> CheckResult:
     data: dict[str, Any] = {
         "active_workers": 0,
         "last_heartbeat_at": None,
@@ -103,36 +97,27 @@ def check_worker(
     try:
         newest_age = func.extract("epoch", func.now() - func.max(WorkerHeartbeat.last_seen_at))
         row = session.execute(
-            select(func.max(WorkerHeartbeat.last_seen_at), newest_age).where(
-                WorkerHeartbeat.status == "running"
-            )
+            select(func.max(WorkerHeartbeat.last_seen_at), newest_age).where(WorkerHeartbeat.status == "running")
         ).one()
         active = session.execute(
             select(func.count())
             .select_from(WorkerHeartbeat)
             .where(
                 WorkerHeartbeat.status == "running",
-                func.extract("epoch", func.now() - WorkerHeartbeat.last_seen_at)
-                <= stale_after_seconds,
+                func.extract("epoch", func.now() - WorkerHeartbeat.last_seen_at) <= stale_after_seconds,
             )
         ).scalar_one()
     except SQLAlchemyError as exc:
-        return CheckResult(
-            "worker", "unknown", required, f"query failed ({type(exc).__name__})", data
-        )
+        return CheckResult("worker", "unknown", required, f"query failed ({type(exc).__name__})", data)
 
     last_seen, age = row
     data["active_workers"] = int(active)
     if last_seen is None:
-        return CheckResult(
-            "worker", "missing", required, "no running worker heartbeat recorded", data
-        )
+        return CheckResult("worker", "missing", required, "no running worker heartbeat recorded", data)
     data["last_heartbeat_at"] = utc_iso(last_seen, timespec="milliseconds")
     data["age_seconds"] = round(float(age), 1)
     if float(age) > stale_after_seconds:
-        return CheckResult(
-            "worker", "stale", required, "newest heartbeat is older than the threshold", data
-        )
+        return CheckResult("worker", "stale", required, "newest heartbeat is older than the threshold", data)
     return CheckResult("worker", OK, required, None, data)
 
 
@@ -142,7 +127,5 @@ def check_job_queue(session: Session | None, *, db_ok: bool) -> CheckResult:
     try:
         counts = status_counts(session)
     except SQLAlchemyError as exc:
-        return CheckResult(
-            "job_queue", "unknown", False, f"query failed ({type(exc).__name__})", {"counts": None}
-        )
+        return CheckResult("job_queue", "unknown", False, f"query failed ({type(exc).__name__})", {"counts": None})
     return CheckResult("job_queue", OK, False, None, {"counts": counts})

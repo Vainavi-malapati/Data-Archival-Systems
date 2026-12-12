@@ -53,9 +53,7 @@ def test_cloud_mutations_rejected_outside_live(make_settings, mode):
 
 
 def test_cloud_mutations_allowed_in_complete_live_config(make_settings):
-    s = make_settings(
-        operating_mode="live", aws_allowed_buckets="b", cloud_mutations_enabled=True, **COGNITO
-    )
+    s = make_settings(operating_mode="live", aws_allowed_buckets="b", cloud_mutations_enabled=True, **COGNITO)
     assert s.cloud_mutations_enabled is True
 
 

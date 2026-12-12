@@ -13,7 +13,24 @@ from app.db.migrations import alembic_config, head_revision
 
 pytestmark = pytest.mark.integration
 
-EXPECTED_TABLES = {"alembic_version", "roles", "users", "audit_logs", "jobs", "worker_heartbeats"}
+EXPECTED_TABLES = {
+    "alembic_version",
+    "roles",
+    "users",
+    "audit_logs",
+    "jobs",
+    "worker_heartbeats",
+    "datasets",
+    "policies",
+    "storage_objects",
+    "access_events",
+    "model_versions",
+    "object_forecasts",
+    "recommendations",
+    "migration_operations",
+    "simulator_state",
+    "experiments",
+}
 
 
 def _snapshot(engine) -> dict:
@@ -21,9 +38,7 @@ def _snapshot(engine) -> dict:
     snap = {}
     for table in sorted(insp.get_table_names()):
         snap[table] = {
-            "columns": [
-                (c["name"], str(c["type"]), c["nullable"]) for c in insp.get_columns(table)
-            ],
+            "columns": [(c["name"], str(c["type"]), c["nullable"]) for c in insp.get_columns(table)],
             "indexes": sorted(i["name"] for i in insp.get_indexes(table)),
             "uniques": sorted(u["name"] for u in insp.get_unique_constraints(table)),
             "checks": sorted(c["name"] for c in insp.get_check_constraints(table)),
@@ -46,9 +61,7 @@ def test_upgrade_downgrade_upgrade_round_trip(test_database_url, migrated_engine
         command.upgrade(cfg, "head")
         assert _snapshot(engine) == first
         with engine.connect() as conn:
-            assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == (
-                head_revision()
-            )
+            assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == (head_revision())
     finally:
         engine.dispose()
 
@@ -74,9 +87,7 @@ def test_all_timestamps_are_timezone_aware(migrated_engine):
 
 def test_orm_models_match_migration(migrated_engine):
     with migrated_engine.connect() as conn:
-        diff = compare_metadata(
-            MigrationContext.configure(conn, opts={"compare_type": True}), Base.metadata
-        )
+        diff = compare_metadata(MigrationContext.configure(conn, opts={"compare_type": True}), Base.metadata)
     assert diff == []
 
 
@@ -84,9 +95,7 @@ def test_check_constraints_are_enforced(migrated_engine):
     from sqlalchemy.exc import IntegrityError
 
     with pytest.raises(IntegrityError), migrated_engine.begin() as conn:
-        conn.execute(
-            text("INSERT INTO jobs (id, job_type, status) VALUES (gen_random_uuid(), 'x', 'bogus')")
-        )
+        conn.execute(text("INSERT INTO jobs (id, job_type, status) VALUES (gen_random_uuid(), 'x', 'bogus')"))
     with pytest.raises(IntegrityError), migrated_engine.begin() as conn:
         conn.execute(
             text(

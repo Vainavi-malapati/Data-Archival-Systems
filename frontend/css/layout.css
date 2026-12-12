@@ -1,6 +1,8 @@
 /* Application shell: sidebar, top bar, mode banner, content area. */
 .app {
   display: grid;
+  /* Paint the sidebar column for the full page height on long pages. */
+  background: linear-gradient(to right, var(--color-sidebar-bg) var(--sidebar-width), var(--color-bg) var(--sidebar-width));
   grid-template-columns: var(--sidebar-width) 1fr;
   min-height: 100vh;
 }
@@ -157,6 +159,7 @@
 @media (max-width: 960px) {
   .app {
     grid-template-columns: 1fr;
+    background: var(--color-bg);
   }
 
   .sidebar {

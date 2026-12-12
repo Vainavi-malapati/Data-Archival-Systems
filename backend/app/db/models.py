@@ -82,9 +82,7 @@ class User(Base):
     password_hash: Mapped[str | None] = mapped_column(Text)
     external_subject: Mapped[str | None] = mapped_column(Text)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
-    is_dev_account: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("false")
-    )
+    is_dev_account: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     created_at: Mapped[datetime] = _ts()
     updated_at: Mapped[datetime] = _ts()
     last_login_at: Mapped[datetime | None] = _ts(nullable=True, default_now=False)
@@ -102,18 +100,14 @@ class AuditLog(Base):
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
     occurred_at: Mapped[datetime] = _ts()
     actor_type: Mapped[str] = mapped_column(Text, nullable=False)
-    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid, ForeignKey("users.id", ondelete="SET NULL")
-    )
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id", ondelete="SET NULL"))
     actor_label: Mapped[str | None] = mapped_column(Text)
     action: Mapped[str] = mapped_column(Text, nullable=False)
     target_type: Mapped[str | None] = mapped_column(Text)
     target_id: Mapped[str | None] = mapped_column(Text)
     outcome: Mapped[str] = mapped_column(Text, nullable=False)
     request_id: Mapped[str | None] = mapped_column(Text)
-    details: Mapped[dict[str, Any]] = mapped_column(
-        JSONB, nullable=False, server_default=text("'{}'::jsonb")
-    )
+    details: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
 
 
 class Job(Base):
@@ -122,9 +116,7 @@ class Job(Base):
         CheckConstraint(_in("status", JOB_STATUSES), name="status_allowed"),
         CheckConstraint("max_attempts >= 1", name="max_attempts_positive"),
         CheckConstraint("attempts >= 0", name="attempts_non_negative"),
-        CheckConstraint(
-            "progress IS NULL OR (progress >= 0 AND progress <= 1)", name="progress_range"
-        ),
+        CheckConstraint("progress IS NULL OR (progress >= 0 AND progress <= 1)", name="progress_range"),
         Index(
             "ix_jobs_claimable",
             "status",
@@ -137,9 +129,7 @@ class Job(Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     job_type: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'queued'"))
-    payload: Mapped[dict[str, Any]] = mapped_column(
-        JSONB, nullable=False, server_default=text("'{}'::jsonb")
-    )
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     priority: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("100"))
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
@@ -147,9 +137,7 @@ class Job(Base):
     run_after: Mapped[datetime] = _ts()
     locked_by: Mapped[str | None] = mapped_column(Text)
     locked_at: Mapped[datetime | None] = _ts(nullable=True, default_now=False)
-    cancel_requested: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("false")
-    )
+    cancel_requested: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     last_error: Mapped[str | None] = mapped_column(Text)
     idempotency_key: Mapped[str | None] = mapped_column(Text, unique=True)
     progress: Mapped[float | None] = mapped_column(REAL)
@@ -173,6 +161,4 @@ class WorkerHeartbeat(Base):
     status: Mapped[str] = mapped_column(Text, nullable=False)
     started_at: Mapped[datetime] = _ts()
     last_seen_at: Mapped[datetime] = _ts()
-    jobs_processed: Mapped[int] = mapped_column(
-        BigInteger, nullable=False, server_default=text("0")
-    )
+    jobs_processed: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))

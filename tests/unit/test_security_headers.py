@@ -45,9 +45,7 @@ def test_hsts_only_when_https_enforced(make_settings):
 
 
 def test_request_id_echoed_or_generated(client):
-    assert client.get("/", headers={"X-Request-ID": "client-req-0001"}).headers["X-Request-ID"] == (
-        "client-req-0001"
-    )
+    assert client.get("/", headers={"X-Request-ID": "client-req-0001"}).headers["X-Request-ID"] == ("client-req-0001")
     generated = client.get("/", headers={"X-Request-ID": "<script>"}).headers["X-Request-ID"]
     assert generated != "<script>"
     assert len(generated) == 36

@@ -31,9 +31,7 @@ class ClaimedJob:
     max_attempts: int
 
 
-def backoff_seconds(
-    attempts: int, base: float = BACKOFF_BASE_SECONDS, cap: float = BACKOFF_CAP_SECONDS
-) -> float:
+def backoff_seconds(attempts: int, base: float = BACKOFF_BASE_SECONDS, cap: float = BACKOFF_CAP_SECONDS) -> float:
     """Exponential backoff after the given (1-based) attempt number, capped."""
     if attempts < 1:
         return 0.0
@@ -69,9 +67,7 @@ def enqueue(
     inserted = session.execute(stmt).scalar_one_or_none()
     if inserted is not None:
         return inserted
-    existing = session.execute(
-        select(Job.id).where(Job.idempotency_key == idempotency_key)
-    ).scalar_one()
+    existing = session.execute(select(Job.id).where(Job.idempotency_key == idempotency_key)).scalar_one()
     return existing
 
 
@@ -159,9 +155,7 @@ def reclaim_stale(session: Session, lock_timeout_seconds: float) -> int:
     cutoff = func.now() - timedelta(seconds=lock_timeout_seconds)
     stale = (
         session.execute(
-            select(Job)
-            .where(Job.status == "running", Job.locked_at < cutoff)
-            .with_for_update(skip_locked=True)
+            select(Job).where(Job.status == "running", Job.locked_at < cutoff).with_for_update(skip_locked=True)
         )
         .scalars()
         .all()

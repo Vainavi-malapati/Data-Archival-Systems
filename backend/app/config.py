@@ -61,9 +61,7 @@ class Settings(BaseSettings):
     """Validated application settings. Field names map to upper-case environment variables."""
 
     # hide_input_in_errors: validation errors must never echo values such as DATABASE_URL.
-    model_config = SettingsConfigDict(
-        env_file=None, extra="ignore", case_sensitive=False, hide_input_in_errors=True
-    )
+    model_config = SettingsConfigDict(env_file=None, extra="ignore", case_sensitive=False, hide_input_in_errors=True)
 
     app_env: AppEnv = AppEnv.LOCAL
     operating_mode: OperatingMode = OperatingMode.LOCAL
@@ -138,14 +136,11 @@ class Settings(BaseSettings):
             present = [name for name in _STATIC_AWS_KEY_VARS if os.environ.get(name)]
             if present:
                 errors.append(
-                    f"static AWS credentials ({', '.join(present)}) are not allowed when "
-                    f"APP_ENV={env}; use an IAM role"
+                    f"static AWS credentials ({', '.join(present)}) are not allowed when APP_ENV={env}; use an IAM role"
                 )
 
         if self.worker_stale_after_seconds <= self.worker_heartbeat_interval_seconds:
-            errors.append(
-                "WORKER_STALE_AFTER_SECONDS must be greater than WORKER_HEARTBEAT_INTERVAL_SECONDS"
-            )
+            errors.append("WORKER_STALE_AFTER_SECONDS must be greater than WORKER_HEARTBEAT_INTERVAL_SECONDS")
 
         if errors:
             raise ConfigurationError("Unsafe or incomplete configuration: " + "; ".join(errors))

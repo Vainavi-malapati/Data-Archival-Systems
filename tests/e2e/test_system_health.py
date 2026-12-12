@@ -33,11 +33,9 @@ def test_ready_state_shows_real_values(page: Page, healthy_url: str):
     expect(status).to_have_attribute("data-state", "ready")
     expect(status).to_contain_text("Ready: all required dependencies are healthy")
     for check in ("database", "migrations", "worker", "job_queue"):
-        expect(page.locator(f'[data-check="{check}"] .badge')).to_have_attribute(
-            "data-status", "ok"
-        )
+        expect(page.locator(f'[data-check="{check}"] .badge')).to_have_attribute("data-status", "ok")
     expect(page.locator('[data-check="database"]')).to_contain_text(re.compile(r"\d+(\.\d+)? ms"))
-    expect(page.locator('[data-check="migrations"]')).to_contain_text("0001_foundation")
+    expect(page.locator('[data-check="migrations"]')).to_contain_text("0002_domain")
     expect(page.locator('[data-check="worker"]')).to_contain_text("Active workers")
 
     expect(page.get_by_test_id("mode-value")).to_have_text("LOCAL")
@@ -45,7 +43,7 @@ def test_ready_state_shows_real_values(page: Page, healthy_url: str):
     expect(page.get_by_test_id("mutations-value")).to_have_text("Disabled")
 
     nav = page.get_by_role("navigation", name="Console")
-    expect(nav.get_by_role("link")).to_have_count(1)
+    expect(nav.get_by_role("link")).to_have_count(12)
     expect(nav.get_by_role("link", name="System health")).to_have_attribute("aria-current", "page")
 
     assert errors == [], errors
@@ -58,9 +56,7 @@ def test_real_database_outage_is_reported(page: Page, degraded_url: str):
     expect(status).to_have_attribute("data-state", "not_ready")
     expect(status).to_have_attribute("role", "alert")
     expect(status).to_contain_text("Failing: database, migrations, worker")
-    expect(page.locator('[data-check="database"] .badge')).to_have_attribute(
-        "data-status", "unavailable"
-    )
+    expect(page.locator('[data-check="database"] .badge')).to_have_attribute("data-status", "unavailable")
     expect(page.locator('[data-check="database"]')).to_contain_text("connection failed")
     expect(page.locator("body")).not_to_contain_text("not-a-real-password")
 
@@ -123,9 +119,7 @@ def test_mobile_layout_menu(page: Page, healthy_url: str):
     expect(menu).to_be_visible()
     expect(page.locator("#sidebar")).to_have_attribute("inert", "")
     menu.click()
-    expect(page.get_by_role("button", name="Close navigation")).to_have_attribute(
-        "aria-expanded", "true"
-    )
+    expect(page.get_by_role("button", name="Close navigation")).to_have_attribute("aria-expanded", "true")
     expect(page.get_by_role("link", name="System health")).to_be_focused()
     page.keyboard.press("Escape")
     expect(page.get_by_role("button", name="Open navigation")).to_be_focused()
@@ -148,7 +142,7 @@ def test_landing_page(page: Page, healthy_url: str):
         "Predict access. Optimize costs. Archive with confidence."
     )
     expect(page.get_by_test_id("mode-value")).to_have_text("LOCAL")
-    page.get_by_role("link", name="Open system health").click()
+    page.get_by_role("link", name="Open system health").click()  # landing keeps a direct link
     expect(page).to_have_url(healthy_url + HEALTH)
     assert errors == [], errors
     assert external == [], external

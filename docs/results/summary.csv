@@ -1,0 +1,9 @@
+code,strategy,total_cost_mean,total_cost_std,savings_vs_B1_pct_mean,migrations_mean,reversals_mean,unexpected_archived_accesses_mean,restores_mean,sla_violations_mean,policy_violations_mean
+B1,B1 All Standard,453.6437,13.9875,0.00,0.00,0.00,0.00,0.00,0.00,0.00
+B2,B2 Age-based lifecycle (30/90 d),230.2778,111.6059,49.39,308.67,0.00,18149.33,4157.33,2193.33,87.33
+B3,B3 Inactivity-based (30/90 d),256.4208,18.7428,43.37,462.00,168.67,54.00,29.67,9.00,59.33
+B4,B4 Frequency threshold (>= 3/30 d hot),201.3377,24.7759,55.50,522.33,191.33,469.67,154.00,69.33,96.33
+B5,B5 ArchivalIQ (proposed),182.1865,31.3367,59.67,95.67,10.67,78.67,44.00,0.00,0.00
+A1,A1 ArchivalIQ without cooldown/residency,182.2540,31.1580,59.66,96.33,11.33,58.67,42.33,0.00,0.00
+A2,A2 ArchivalIQ without Policy Shield,182.1865,31.3367,59.67,95.67,10.67,78.67,44.00,0.00,0.00
+A3,A3 ArchivalIQ with heuristic forecast (no ML),149.2623,17.6547,67.03,125.00,14.33,164.00,84.00,0.00,0.00

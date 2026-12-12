@@ -21,11 +21,10 @@ import pytest
 from sqlalchemy import text
 
 from app.config import Settings
+from tests.conftest import TRUNCATE_ALL
 
 ROOT = Path(__file__).resolve().parents[2]
-UNREACHABLE_DB_URL = (
-    "postgresql+psycopg://archivaliq:not-a-real-password@127.0.0.1:1/archivaliq_test"
-)
+UNREACHABLE_DB_URL = "postgresql+psycopg://archivaliq:not-a-real-password@127.0.0.1:1/archivaliq_test"
 
 
 def _free_port() -> int:
@@ -89,7 +88,7 @@ def _start(args: list[str], env: dict[str, str]) -> subprocess.Popen:
 @pytest.fixture(scope="module")
 def servers(test_database_url: str, migrated_engine) -> Iterator[dict[str, str]]:
     with migrated_engine.begin() as conn:
-        conn.execute(text("TRUNCATE jobs, worker_heartbeats, audit_logs RESTART IDENTITY"))
+        conn.execute(text(TRUNCATE_ALL))
 
     healthy_port, degraded_port = _free_port(), _free_port()
     uvicorn = [

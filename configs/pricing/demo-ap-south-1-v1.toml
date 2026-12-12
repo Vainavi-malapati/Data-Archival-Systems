@@ -1,0 +1,67 @@
+# ArchivalIQ pricing configuration (ADR-005).
+#
+# STATUS: DEMONSTRATION ASSUMPTIONS - NOT VERIFIED CURRENT AWS PRICES.
+# The unit prices below are round illustrative values chosen to have the same ORDER OF
+# MAGNITUDE and RELATIVE ORDERING as published S3 pricing. They have NOT been checked
+# against the official AWS pricing page for ap-south-1 on any date, and must not be quoted
+# as AWS prices. Replace with a verified version (verified = true, with source URLs and a
+# retrieval date) before using results for anything other than a demonstration.
+#
+# The structural rules (minimum storage duration, minimum billable size, archive metadata
+# overhead, restore requirement, retrieval-time ranges) follow the documented behaviour of
+# S3 storage classes, but should also be re-checked when the prices are verified.
+
+version = "demo-ap-south-1-v1"
+region = "ap-south-1"
+currency = "USD"
+effective_date = "2026-12-12"
+verified = false
+label = "Demonstration pricing assumptions (not verified AWS prices)"
+source_urls = ["https://aws.amazon.com/s3/pricing/ (to be verified)"]
+
+# Shared assumptions
+days_per_month = 30
+restore_copy_days = 2            # days a restored Glacier copy is kept (billed at STANDARD rate)
+latency_penalty_usd_per_access_hour = "0.0005"
+
+[classes.STANDARD]
+display_name = "S3 Standard"
+storage_per_gb_month = "0.025"
+get_per_1000 = "0.0004"
+retrieval_per_gb = "0"
+transition_in_per_1000 = "0"
+min_duration_days = 0
+min_billable_bytes = 0
+overhead_bytes_class_rate = 0
+overhead_bytes_standard_rate = 0
+requires_restore = false
+retrieval_delay_hours = 0.0
+retrieval_delay_note = "milliseconds"
+
+[classes.STANDARD_IA]
+display_name = "S3 Standard-IA"
+storage_per_gb_month = "0.0138"
+get_per_1000 = "0.001"
+retrieval_per_gb = "0.01"
+transition_in_per_1000 = "0.01"
+min_duration_days = 30
+min_billable_bytes = 131072      # 128 KB minimum billable object size
+overhead_bytes_class_rate = 0
+overhead_bytes_standard_rate = 0
+requires_restore = false
+retrieval_delay_hours = 0.0
+retrieval_delay_note = "milliseconds"
+
+[classes.GLACIER]
+display_name = "S3 Glacier Flexible Retrieval"
+storage_per_gb_month = "0.0045"
+get_per_1000 = "0.05"            # restore (standard tier) request
+retrieval_per_gb = "0.01"        # standard-tier retrieval
+transition_in_per_1000 = "0.05"
+min_duration_days = 90
+min_billable_bytes = 0
+overhead_bytes_class_rate = 32768     # 32 KB index metadata billed at the Glacier rate
+overhead_bytes_standard_rate = 8192   # 8 KB name/metadata billed at the STANDARD rate
+requires_restore = true
+retrieval_delay_hours = 5.0      # standard retrieval: 3-5 hours (worst case used)
+retrieval_delay_note = "3-5 hours (standard retrieval)"

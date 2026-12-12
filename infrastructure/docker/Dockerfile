@@ -5,7 +5,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    PYTHONPATH=/srv/backend
+    PYTHONPATH=/srv/backend:/srv \
+    ARTIFACTS_DIR=/srv/artifacts \
+    MPLCONFIGDIR=/tmp/matplotlib \
+    OMP_NUM_THREADS=2
 
 WORKDIR /srv
 
@@ -16,6 +19,9 @@ RUN pip install -r /srv/requirements/runtime.txt -c /srv/requirements/constraint
 
 COPY backend /srv/backend
 COPY frontend /srv/frontend
+COPY archival_core /srv/archival_core
+COPY configs /srv/configs
+RUN mkdir -p /srv/artifacts && chown app:app /srv/artifacts
 
 USER app
 EXPOSE 8000

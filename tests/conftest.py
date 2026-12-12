@@ -22,10 +22,12 @@ from app.db.session import create_db_engine, create_session_factory
 # A URL that is syntactically valid but never contacted by unit tests.
 UNUSED_DB_URL = "postgresql+psycopg://unit:unit-password@127.0.0.1:1/unit_never_connected"
 # Closed port on localhost: connection attempts fail fast with a real driver error.
-UNREACHABLE_DB_URL = (
-    "postgresql+psycopg://archivaliq:not-a-real-password@127.0.0.1:1/archivaliq_test"
-)
+UNREACHABLE_DB_URL = "postgresql+psycopg://archivaliq:not-a-real-password@127.0.0.1:1/archivaliq_test"
 
+TRUNCATE_ALL = (
+    "TRUNCATE jobs, worker_heartbeats, audit_logs, users, datasets, policies, model_versions, experiments, "
+    "simulator_state RESTART IDENTITY CASCADE"
+)
 _SETTINGS_ENV_VARS = [name.upper() for name in Settings.model_fields]
 
 
@@ -52,9 +54,7 @@ def make_settings(clean_env: pytest.MonkeyPatch) -> Callable[..., Settings]:
 def test_database_url() -> str:
     url = os.environ.get("TEST_DATABASE_URL")
     if not url:
-        pytest.skip(
-            "TEST_DATABASE_URL is not set; integration/E2E tests need a disposable database"
-        )
+        pytest.skip("TEST_DATABASE_URL is not set; integration/E2E tests need a disposable database")
     database = make_url(url).database or ""
     if not database.endswith("_test"):
         pytest.exit(
@@ -80,7 +80,5 @@ def migrated_engine(test_database_url: str) -> Iterator[Engine]:
 def session_factory(migrated_engine: Engine) -> sessionmaker[Session]:
     """Session factory over a freshly truncated database (reference data in `roles` is kept)."""
     with migrated_engine.begin() as conn:
-        conn.execute(
-            text("TRUNCATE jobs, worker_heartbeats, audit_logs, users RESTART IDENTITY CASCADE")
-        )
+        conn.execute(text(TRUNCATE_ALL))
     return create_session_factory(migrated_engine)
