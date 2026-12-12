@@ -15,7 +15,7 @@
 
 ## Product
 
-- **Local authentication only.** Email and password with Argon2id hashing and signed session cookies (8 h). Cognito, self-service password reset and user management pages are not implemented; users are created with `python -m app.cli ensure-user`. Sessions are invalidated by a password change or by rotating `SESSION_SECRET`.
+- **Local authentication only.** Email and password with Argon2id hashing and signed session cookies (8 h). Self-service registration creates unapproved viewers; administrators approve them in User management. Cognito, email verification and self-service password reset are not implemented (an administrator resets passwords with `scripts\demo.ps1 -AdminEmail <email> -ResetPassword`). Sessions are invalidated by a password change or by rotating `SESSION_SECRET`.
 - **Public access goes through a Cloudflare Quick Tunnel** (free, no SLA). The URL changes on each restart, and the site is down whenever the laptop sleeps. HSTS is not sent, because `ENFORCE_HTTPS` stays false for localhost use.
 - **Zero-cost constraint:** nothing is deployed on AWS. The existing `default` AWS CLI profile was detected; no `archivaliq` profile exists. No AWS API was called.
 - **No AWS integration.** All migrations and restores are **SIMULATED** database updates. Restores are time-compressed to 30 s; AWS standard retrieval takes 3–5 hours.

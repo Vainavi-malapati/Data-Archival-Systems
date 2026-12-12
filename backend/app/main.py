@@ -63,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     configured = settings.session_secret.get_secret_value().encode()
     app.state.session_secret = configured if len(configured) >= 32 else secrets.token_bytes(32)
     app.state.login_limiter = LoginRateLimiter()
+    app.state.register_limiter = LoginRateLimiter(limit=5, window=3600)
 
     install_error_handlers(app)
     app.include_router(v1_router)

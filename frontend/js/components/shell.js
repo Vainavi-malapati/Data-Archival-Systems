@@ -5,9 +5,9 @@ import { availableNavigation } from "../config/navigation.js";
 import { clear, el, icon } from "./dom.js";
 import { initThemeToggle } from "./theme.js";
 
-function renderNavigation(container, activeId) {
+function renderNavigation(container, activeId, role = null) {
   clear(container);
-  for (const group of availableNavigation()) {
+  for (const group of availableNavigation(role)) {
     const headingId = `nav-group-${group.group.toLowerCase()}`;
     const list = el("ul", { class: "nav-list", "aria-labelledby": headingId });
     for (const item of group.items) {
@@ -109,6 +109,11 @@ async function renderUser(requireAuth) {
   });
   box.append(el("span", { class: "badge", dataset: { testid: "current-user" } }, [icon("shield-check"), el("span", { text: `${r.data.email} · ${r.data.role}` })]), logout);
   document.body.dataset.role = r.data.role;
+  if (requireAuth && !r.data.approved) {
+    window.location.assign("/app/pending.html");
+    return null;
+  }
+  renderNavigation(document.getElementById("primary-nav"), document.body.dataset.page, r.data.role);
   return r.data;
 }
 
@@ -118,6 +123,7 @@ async function renderUser(requireAuth) {
  */
 export function mountShell({ pageId, requireAuth = true }) {
   document.body.dataset.requireAuth = String(requireAuth);
+  document.body.dataset.page = pageId;
   renderNavigation(document.getElementById("primary-nav"), pageId);
   initMenu(document.getElementById("menu-button"), document.getElementById("sidebar"));
   initThemeToggle(document.getElementById("theme-toggle"));

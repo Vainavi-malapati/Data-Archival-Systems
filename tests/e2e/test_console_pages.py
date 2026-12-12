@@ -58,7 +58,7 @@ def test_unauthenticated_console_redirects_to_login(page: Page, healthy_url: str
     page.fill("#email", "nobody@example.test")
     page.fill("#password", "wrong")
     page.click("#login-submit")
-    expect(page.locator("#login-error")).to_contain_text("Invalid email or password")
+    expect(page.locator("#form-status")).to_contain_text("Invalid email or password")
 
 
 def test_signed_in_user_and_sign_out(admin_page: Page, healthy_url: str):

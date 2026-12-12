@@ -41,7 +41,7 @@ powershell -ExecutionPolicy Bypass -File scripts\public.ps1                     
 
 - Local URL: **http://127.0.0.1:8000/app/login.html**. Sign in with the administrator email and the printed password.
 - Forgotten password: `scripts\demo.ps1 -AdminEmail you@example.com -ResetPassword`.
-- Viewer (read-only) account: `docker compose exec api python -m app.cli ensure-user --email viewer@example.com --role viewer`.
+- New users: **Create account** on the login page. They start as viewers with no data access until an administrator approves them on **User management** (approve, revoke, change role, deactivate).
 - Fresh demo data: `scripts\demo.ps1 -Reset` (asks for confirmation; deletes only demo data).
 - Public URL (`scripts\public.ps1`): a free Cloudflare Quick Tunnel (`https://<random>.trycloudflare.com`). No account, no cost, no AWS. It works only while this laptop, Docker and the tunnel run, and the URL changes on every restart. All console pages require sign-in.
 

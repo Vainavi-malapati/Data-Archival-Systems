@@ -102,6 +102,7 @@ def create_user(session_factory, email: str, role: str, password: str = TEST_PAS
                 role_id=1 if role == "administrator" else 2,
                 auth_provider="local",
                 password_hash=hash_password(password),
+                approved=True,
             )
         )
 

@@ -35,7 +35,7 @@ def test_ready_state_shows_real_values(page: Page, healthy_url: str):
     for check in ("database", "migrations", "worker", "job_queue"):
         expect(page.locator(f'[data-check="{check}"] .badge')).to_have_attribute("data-status", "ok")
     expect(page.locator('[data-check="database"]')).to_contain_text(re.compile(r"\d+(\.\d+)? ms"))
-    expect(page.locator('[data-check="migrations"]')).to_contain_text("0002_domain")
+    expect(page.locator('[data-check="migrations"]')).to_contain_text("0003_user_approval")
     expect(page.locator('[data-check="worker"]')).to_contain_text("Active workers")
 
     expect(page.get_by_test_id("mode-value")).to_have_text("LOCAL")

@@ -52,6 +52,8 @@ ICONS = [
     "upload",
     "rotate-ccw",
     "eye",
+    "eye-off",
+    "users",
     "chevron-left",
     "chevron-right",
     "hard-drive",

@@ -53,6 +53,12 @@ PAGES = [
     ("policies", "Policy management", "Policy Shield rules. Preview the impact of a change before saving it.", False),
     ("audit", "Audit log", "Append-only record of state-changing actions.", False),
     (
+        "users",
+        "User management",
+        "Approve registrations, assign roles and deactivate accounts (administrators only).",
+        False,
+    ),
+    (
         "research",
         "Research laboratory",
         "Replay baseline strategies and ablations on seeded synthetic workloads.",

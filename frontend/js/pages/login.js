@@ -1,39 +1,164 @@
-// Sign-in page: posts credentials to /api/v1/auth/login (HttpOnly session cookie is set by the server).
-import { apiSend } from "../api/client.js";
-import { clear } from "../components/dom.js";
-import { renderModeBanner } from "../components/shell.js";
+// Sign in and self-service registration. The server sets an HttpOnly session cookie.
+import { apiGet, apiSend } from "../api/client.js";
+import { clear, icon } from "../components/dom.js";
 import { initThemeToggle } from "../components/theme.js";
 import { notice } from "../components/ui.js";
 
 initThemeToggle(document.getElementById("theme-toggle"));
-renderModeBanner(document.getElementById("mode-banner"));
 
-const form = document.getElementById("login-form");
-const errorBox = document.getElementById("login-error");
-const submit = document.getElementById("login-submit");
+const $ = (id) => document.getElementById(id);
+const loginForm = $("login-form");
+const registerForm = $("register-form");
+const status = $("form-status");
+const EMAIL_RE = /^[^@\s]{1,64}@[^@\s]+\.[A-Za-z]{2,}$/;
 
 function safeNext() {
   const next = new URLSearchParams(window.location.search).get("next") || "";
-  // Only same-site relative paths are allowed (prevents open redirects).
-  return next.startsWith("/app/") && !next.startsWith("//") ? next : "/app/overview.html";
+  return next.startsWith("/app/") && !next.startsWith("//") && !next.startsWith("/app/login") ? next : "/app/overview.html";
 }
 
-form.addEventListener("submit", async (event) => {
+function go(user) {
+  window.location.assign(user.approved ? safeNext() : "/app/pending.html");
+}
+
+// Already signed in? Skip the form.
+apiGet("/api/v1/auth/me").then((r) => {
+  if (r.ok && r.data.authenticated) go(r.data);
+});
+
+function setMsg(input, text, kind = "error") {
+  const msg = $(input.getAttribute("aria-describedby"));
+  msg.textContent = text || "";
+  msg.className = `field-msg ${text ? `field-msg--${kind}` : ""}`;
+  input.setAttribute("aria-invalid", text && kind === "error" ? "true" : "false");
+}
+
+function showTab(which) {
+  const signin = which === "signin";
+  $("tab-signin").setAttribute("aria-selected", String(signin));
+  $("tab-register").setAttribute("aria-selected", String(!signin));
+  loginForm.hidden = !signin;
+  registerForm.hidden = signin;
+  $("auth-title").textContent = signin ? "Welcome back" : "Create your account";
+  $("auth-sub").textContent = signin ? "Sign in to your ArchivalIQ account." : "Register for read-only access. An administrator approves new accounts.";
+  document.title = `${signin ? "Sign in" : "Create account"} · ArchivalIQ`;
+  clear(status);
+  (signin ? $("email") : $("reg-name")).focus();
+}
+
+$("tab-signin").addEventListener("click", () => showTab("signin"));
+$("tab-register").addEventListener("click", () => showTab("register"));
+for (const b of document.querySelectorAll("[data-switch]")) b.addEventListener("click", () => showTab(b.dataset.switch));
+if (window.location.hash === "#register") showTab("register");
+
+// Show / hide password buttons.
+for (const btn of document.querySelectorAll("[data-toggle]")) {
+  const input = $(btn.dataset.toggle);
+  const render = () => {
+    const shown = input.type === "text";
+    clear(btn).append(icon(shown ? "eye-off" : "eye"));
+    btn.setAttribute("aria-label", shown ? "Hide password" : "Show password");
+    btn.setAttribute("aria-pressed", String(shown));
+  };
+  btn.addEventListener("click", () => {
+    input.type = input.type === "password" ? "text" : "password";
+    render();
+    input.focus();
+  });
+  render();
+}
+
+// ------------------------------------------------------------------ sign in
+loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  clear(errorBox);
-  const email = form.email.value.trim();
-  const password = form.password.value;
-  if (!email || !password) {
-    errorBox.append(notice("error", "Enter your email and password", null));
+  clear(status);
+  const email = $("email");
+  const password = $("password");
+  let ok = true;
+  if (!EMAIL_RE.test(email.value.trim())) { setMsg(email, "Enter a valid email address."); ok = false; } else setMsg(email, "");
+  if (!password.value) { setMsg(password, "Enter your password."); ok = false; } else setMsg(password, "");
+  if (!ok) return;
+  const btn = $("login-submit");
+  btn.disabled = true;
+  btn.textContent = "Signing in…";
+  const r = await apiSend("POST", "/api/v1/auth/login", { email: email.value.trim(), password: password.value });
+  btn.disabled = false;
+  btn.textContent = "Sign in";
+  if (r.ok) return go(r.data);
+  password.value = "";
+  status.append(notice("error", r.status === 429 ? "Too many attempts" : "Sign-in failed", r.error.message));
+  password.focus();
+});
+
+// ------------------------------------------------------------------ register
+function strength(pw) {
+  let s = 0;
+  if (pw.length >= 10) s += 1;
+  if (pw.length >= 14) s += 1;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) s += 1;
+  if (/\d/.test(pw)) s += 1;
+  if (/[^A-Za-z0-9]/.test(pw)) s += 1;
+  return s;
+}
+
+function validatePassword() {
+  const pw = $("reg-password");
+  const v = pw.value;
+  const bar = $("strength-bar");
+  const s = strength(v);
+  bar.style.width = `${(s / 5) * 100}%`;
+  bar.style.background = s <= 2 ? "var(--color-error)" : s === 3 ? "var(--color-warning)" : "var(--color-success)";
+  if (!v) return setMsg(pw, "At least 10 characters, including a letter and a number.", "info"), false;
+  if (v.length < 10) return setMsg(pw, `Too short: ${v.length}/10 characters.`), false;
+  if (!/[A-Za-z]/.test(v) || !/\d/.test(v)) return setMsg(pw, "Include at least one letter and one number."), false;
+  setMsg(pw, s >= 4 ? "Strong password." : "Acceptable password.", "ok");
+  return true;
+}
+
+function validateConfirm() {
+  const c = $("reg-confirm");
+  if (!c.value) return setMsg(c, "Re-enter your password."), false;
+  if (c.value !== $("reg-password").value) return setMsg(c, "Passwords do not match."), false;
+  setMsg(c, "Passwords match.", "ok");
+  return true;
+}
+
+$("reg-password").addEventListener("input", () => { validatePassword(); if ($("reg-confirm").value) validateConfirm(); });
+$("reg-confirm").addEventListener("input", validateConfirm);
+$("reg-email").addEventListener("blur", () => {
+  const e = $("reg-email");
+  if (e.value) setMsg(e, EMAIL_RE.test(e.value.trim()) ? "" : "Enter a valid email address.");
+});
+
+registerForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  clear(status);
+  const name = $("reg-name");
+  const email = $("reg-email");
+  let ok = true;
+  if (!name.value.trim()) { setMsg(name, "Enter your name."); ok = false; } else setMsg(name, "");
+  if (!EMAIL_RE.test(email.value.trim())) { setMsg(email, "Enter a valid email address."); ok = false; } else setMsg(email, "");
+  ok = validatePassword() && ok;
+  ok = validateConfirm() && ok;
+  if (!ok) {
+    registerForm.querySelector('[aria-invalid="true"]')?.focus();
     return;
   }
-  submit.disabled = true;
-  const r = await apiSend("POST", "/api/v1/auth/login", { email, password });
-  submit.disabled = false;
-  if (r.ok) {
-    window.location.assign(safeNext());
-    return;
+  const btn = $("register-submit");
+  btn.disabled = true;
+  btn.textContent = "Creating account…";
+  const r = await apiSend("POST", "/api/v1/auth/register", { name: name.value.trim(), email: email.value.trim(), password: $("reg-password").value });
+  btn.disabled = false;
+  btn.textContent = "Create account";
+  if (r.ok) return go(r.data);
+  if (r.status === 422 && Array.isArray(r.data?.error?.details) && r.data.error.details.length) {
+    for (const d of r.data.error.details) {
+      const field = d.loc?.at(-1);
+      const map = { name: "reg-name", email: "reg-email", password: "reg-password" };
+      if (map[field]) setMsg($(map[field]), String(d.msg).replace(/^Value error, /, ""));
+    }
+    status.append(notice("error", "Please correct the highlighted fields", null));
+  } else {
+    status.append(notice("error", r.status === 409 ? "Account already exists" : "Could not create account", r.error.message));
   }
-  form.password.value = "";
-  errorBox.append(notice("error", "Sign-in failed", r.error.message));
 });

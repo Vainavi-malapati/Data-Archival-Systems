@@ -24,6 +24,7 @@ export const NAVIGATION = [
     items: [
       { id: "policies", label: "Policy management", href: "/app/policies.html", icon: "shield-check", available: true },
       { id: "audit", label: "Audit log", href: "/app/audit.html", icon: "scroll-text", available: true },
+      { id: "users", label: "User management", href: "/app/users.html", icon: "users", available: true, adminOnly: true },
     ],
   },
   {
@@ -39,6 +40,7 @@ export const NAVIGATION = [
   },
 ];
 
-export function availableNavigation() {
-  return NAVIGATION.map((g) => ({ group: g.group, items: g.items.filter((i) => i.available) })).filter((g) => g.items.length > 0);
+export function availableNavigation(role = null) {
+  return NAVIGATION.map((g) => ({ group: g.group, items: g.items.filter((i) => i.available && (!i.adminOnly || role === "administrator")) }))
+    .filter((g) => g.items.length > 0);
 }

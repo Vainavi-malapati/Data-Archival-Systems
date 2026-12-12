@@ -11,36 +11,91 @@
     <link rel="stylesheet" href="/css/layout.css" />
     <link rel="stylesheet" href="/css/components.css" />
     <link rel="stylesheet" href="/css/app.css" />
+    <link rel="stylesheet" href="/css/auth.css" />
     <script type="module" src="/js/pages/login.js"></script>
   </head>
   <body data-require-auth="false">
-    <header class="topbar">
-      <a class="brand brand--on-surface" href="/">
-        <svg class="icon" aria-hidden="true" focusable="false"><use href="/vendor/lucide/sprite.svg#archive"></use></svg>
-        <span>ArchivalIQ</span>
-      </a>
-      <span class="topbar__spacer"></span>
-      <button class="btn btn--ghost btn--icon" id="theme-toggle" type="button" aria-pressed="false" aria-label="Dark theme"></button>
-    </header>
-    <div class="mode-banner" id="mode-banner" role="region" aria-label="Operating mode" aria-live="polite">
-      <span class="muted">Loading operating mode…</span>
-    </div>
-    <main id="content" class="landing" tabindex="-1">
-      <section class="card stack" aria-labelledby="login-title">
-        <h1 id="login-title">Sign in</h1>
-        <p class="muted">Accounts are created by the administrator with <code>python -m app.cli ensure-user</code>.</p>
-        <form id="login-form" class="stack" novalidate>
-          <label class="field" for="email"><span>Email</span>
-            <input class="input" id="email" name="email" type="email" autocomplete="username" required />
-          </label>
-          <label class="field" for="password"><span>Password</span>
-            <input class="input" id="password" name="password" type="password" autocomplete="current-password" required />
-          </label>
-          <div id="login-error" role="alert"></div>
-          <button class="btn btn--primary" type="submit" id="login-submit">Sign in</button>
-        </form>
-        <p class="muted"><a href="/app/system-health.html">System health</a> is available without signing in.</p>
+    <div class="auth">
+      <section class="auth__brand" aria-label="About ArchivalIQ">
+        <a class="auth__logo" href="/">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="/vendor/lucide/sprite.svg#archive"></use></svg>
+          <span>ArchivalIQ</span>
+        </a>
+        <div>
+          <h2 class="auth__headline">Predict access. Optimize costs. Archive with confidence.</h2>
+          <p class="auth__lead">Policy-governed, cost-aware archival recommendations for cloud object storage.</p>
+          <ul class="auth__points">
+            <li><svg class="icon" aria-hidden="true"><use href="/vendor/lucide/sprite.svg#brain"></use></svg><span>Calibrated access forecasts from object history</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="/vendor/lucide/sprite.svg#calculator"></use></svg><span>Expected total cost for every storage class</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="/vendor/lucide/sprite.svg#shield-check"></use></svg><span>Policy Shield rules that machine learning cannot override</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="/vendor/lucide/sprite.svg#list-checks"></use></svg><span>Explainable decision receipts with administrator approval</span></li>
+          </ul>
+        </div>
+        <p class="auth__foot">Local demonstration build · synthetic data · simulated costs and storage-class changes.</p>
       </section>
-    </main>
+
+      <main id="content" class="auth__panel" tabindex="-1">
+        <div class="auth__card">
+          <div class="row row--between">
+            <h1 id="auth-title">Welcome back</h1>
+            <button class="btn btn--ghost btn--icon" id="theme-toggle" type="button" aria-pressed="false" aria-label="Dark theme"></button>
+          </div>
+          <p class="auth__sub" id="auth-sub">Sign in to your ArchivalIQ account.</p>
+
+          <div class="auth__tabs" role="tablist" aria-label="Account">
+            <button class="auth__tab" id="tab-signin" role="tab" type="button" aria-selected="true" aria-controls="login-form">Sign in</button>
+            <button class="auth__tab" id="tab-register" role="tab" type="button" aria-selected="false" aria-controls="register-form">Create account</button>
+          </div>
+
+          <div id="form-status" role="alert"></div>
+
+          <form id="login-form" role="tabpanel" aria-labelledby="tab-signin" novalidate>
+            <label class="field" for="email"><span>Email</span>
+              <input class="input" id="email" name="email" type="email" autocomplete="username" required aria-describedby="email-msg" />
+              <span class="field-msg" id="email-msg"></span>
+            </label>
+            <label class="field" for="password"><span>Password</span>
+              <span class="pw">
+                <input class="input" id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="password-msg" />
+                <button class="pw__toggle" type="button" data-toggle="password" aria-label="Show password" aria-pressed="false"></button>
+              </span>
+              <span class="field-msg" id="password-msg"></span>
+            </label>
+            <button class="btn btn--primary auth__submit" type="submit" id="login-submit">Sign in</button>
+            <p class="auth__alt">New to ArchivalIQ? <button class="linklike" type="button" data-switch="register">Create an account</button></p>
+          </form>
+
+          <form id="register-form" role="tabpanel" aria-labelledby="tab-register" novalidate hidden>
+            <label class="field" for="reg-name"><span>Full name</span>
+              <input class="input" id="reg-name" name="name" autocomplete="name" maxlength="100" required aria-describedby="reg-name-msg" />
+              <span class="field-msg" id="reg-name-msg"></span>
+            </label>
+            <label class="field" for="reg-email"><span>Work email</span>
+              <input class="input" id="reg-email" name="email" type="email" autocomplete="email" maxlength="320" required aria-describedby="reg-email-msg" />
+              <span class="field-msg" id="reg-email-msg"></span>
+            </label>
+            <label class="field" for="reg-password"><span>Password</span>
+              <span class="pw">
+                <input class="input" id="reg-password" name="password" type="password" autocomplete="new-password" required aria-describedby="reg-password-msg" />
+                <button class="pw__toggle" type="button" data-toggle="reg-password" aria-label="Show password" aria-pressed="false"></button>
+              </span>
+              <span class="strength" aria-hidden="true"><span id="strength-bar"></span></span>
+              <span class="field-msg" id="reg-password-msg">At least 10 characters, including a letter and a number.</span>
+            </label>
+            <label class="field" for="reg-confirm"><span>Confirm password</span>
+              <span class="pw">
+                <input class="input" id="reg-confirm" name="confirm" type="password" autocomplete="new-password" required aria-describedby="reg-confirm-msg" />
+                <button class="pw__toggle" type="button" data-toggle="reg-confirm" aria-label="Show password" aria-pressed="false"></button>
+              </span>
+              <span class="field-msg" id="reg-confirm-msg"></span>
+            </label>
+            <button class="btn btn--primary auth__submit" type="submit" id="register-submit">Create account</button>
+            <p class="auth__alt">Already have an account? <button class="linklike" type="button" data-switch="signin">Sign in</button></p>
+          </form>
+        </div>
+        <p class="auth__note">New accounts get read-only viewer access after an administrator approves them.
+          <a href="/app/system-health.html">System health</a> is public.</p>
+      </main>
+    </div>
   </body>
 </html>

@@ -82,12 +82,14 @@ def main(argv: list[str] | None = None) -> int:
                 role_id=role_id,
                 auth_provider="local",
                 password_hash=hash_password(password),
+                approved=True,
             )
             s.add(user)
             action = "user.created"
         else:
             user.role_id = role_id
             user.is_active = True
+            user.approved = True
             action = "user.updated"
             if args.reset_password:
                 password = secrets.token_urlsafe(12)

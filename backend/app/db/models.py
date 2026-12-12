@@ -83,6 +83,8 @@ class User(Base):
     external_subject: Mapped[str | None] = mapped_column(Text)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     is_dev_account: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    # Self-registered users start unapproved (no access to organization data) until an admin approves.
+    approved: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     created_at: Mapped[datetime] = _ts()
     updated_at: Mapped[datetime] = _ts()
     last_login_at: Mapped[datetime | None] = _ts(nullable=True, default_now=False)

@@ -102,7 +102,34 @@ def current_user(request: Request) -> dict:
         role = role_name(s, user)
     if request.method in UNSAFE and request.headers.get(CSRF_HEADER) != CSRF_VALUE:
         raise HTTPException(status_code=403, detail="Missing CSRF header")
-    return {"id": str(user.id), "email": user.email, "display_name": user.display_name, "role": role}
+    return {
+        "id": str(user.id),
+        "email": user.email,
+        "display_name": user.display_name,
+        "role": role,
+        "approved": bool(user.approved or role == "administrator"),
+    }
+
+
+def require_approved(request: Request) -> dict:
+    """Signed in AND approved by an administrator (gate for all organization data)."""
+    user = current_user(request)
+    if not user["approved"]:
+        raise HTTPException(status_code=403, detail="Your account is awaiting administrator approval")
+    return user
+
+
+def require_admin(request: Request) -> dict:
+    user = current_user(request)
+    if user["role"] != "administrator":
+        raise HTTPException(status_code=403, detail="Administrator role required")
+    return user
+
+
+def require_csrf_header(request: Request) -> None:
+    """For unauthenticated state-changing endpoints (login, register): blocks cross-site form posts."""
+    if request.headers.get(CSRF_HEADER) != CSRF_VALUE:
+        raise HTTPException(status_code=403, detail="Missing CSRF header")
 
 
 class LoginRateLimiter:

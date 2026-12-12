@@ -18,6 +18,7 @@ def client(make_settings, test_database_url, session_factory):
     create_user(session_factory, ADMIN_EMAIL, "administrator")
     create_user(session_factory, VIEWER_EMAIL, "viewer")
     with TestClient(create_app(make_settings(database_url=test_database_url))) as c:
+        c.headers["X-Requested-With"] = "ArchivalIQ"
         yield c
 
 
@@ -61,6 +62,7 @@ def test_csrf_header_required_for_mutations(client):
 def test_tampered_cookie_rejected(client):
     login(client)
     token = client.cookies.get("archivaliq_session")
+    client.cookies.clear()  # replace (not add) the session cookie
     client.cookies.set("archivaliq_session", token[:-2] + ("A" if token[-1] != "A" else "B") + token[-1])
     assert client.get("/api/v1/objects").status_code == 401
 
