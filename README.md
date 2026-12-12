@@ -23,6 +23,7 @@ Working end to end:
 | Live event simulation through the real ingestion pipeline, dedup, event-triggered re-evaluation | Live activity, `backend/app/services/events.py` |
 | Simulated migration (revalidation, audit, cooldown follow-up) and simulated restore | Recommendations / Object details |
 | Research laboratory: replay of B1–B5 plus ablations A1–A3, CSV/JSON exports, 9 figures | Research laboratory, Results & reports |
+| Sign-in (Argon2id passwords, signed HttpOnly session cookies, CSRF header, login rate limit), administrator and viewer roles enforced on the server | Login page, `backend/app/auth.py` |
 | Audit log, system health, light and dark themes, responsive layout | Audit log, System health |
 
 Actual experiment results, including negative ones, are in [`docs/DEMO_RESULTS.md`](docs/DEMO_RESULTS.md). Limitations are in [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
@@ -34,14 +35,17 @@ Prerequisites: Docker Desktop (running) and Git.
 ```powershell
 git clone https://github.com/Vainavi-malapati/Data-Archival-Systems.git
 cd Data-Archival-Systems
-powershell -ExecutionPolicy Bypass -File scripts\demo.ps1          # start + create demo data if none exists
-powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 -Reset   # fresh demo data (asks for confirmation)
+powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 -AdminEmail you@example.com   # prints a generated password ONCE
+powershell -ExecutionPolicy Bypass -File scripts\public.ps1                             # optional: free public HTTPS URL
 ```
 
-Open **http://127.0.0.1:8000/app/overview.html**. The step-by-step demo script is in [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md).
+- Local URL: **http://127.0.0.1:8000/app/login.html**. Sign in with the administrator email and the printed password.
+- Forgotten password: `scripts\demo.ps1 -AdminEmail you@example.com -ResetPassword`.
+- Viewer (read-only) account: `docker compose exec api python -m app.cli ensure-user --email viewer@example.com --role viewer`.
+- Fresh demo data: `scripts\demo.ps1 -Reset` (asks for confirmation; deletes only demo data).
+- Public URL (`scripts\public.ps1`): a free Cloudflare Quick Tunnel (`https://<random>.trycloudflare.com`). No account, no cost, no AWS. It works only while this laptop, Docker and the tunnel run, and the URL changes on every restart. All console pages require sign-in.
 
-Manual alternative: `Copy-Item .env.example .env`, replace both placeholder passwords, then run `docker compose up --build -d`.
-
+The step-by-step demo script is in [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md).
 ## Developer setup and tests
 
 ```powershell

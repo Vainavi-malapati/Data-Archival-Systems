@@ -15,7 +15,9 @@
 
 ## Product
 
-- **No authentication yet (spec 06).** Every action in local or research mode is attributed to `demo-admin (local mode, authentication not yet implemented)`. Ports bind to 127.0.0.1 only. Live mode refuses demo actions.
+- **Local authentication only.** Email and password with Argon2id hashing and signed session cookies (8 h). Cognito, self-service password reset and user management pages are not implemented; users are created with `python -m app.cli ensure-user`. Sessions are invalidated by a password change or by rotating `SESSION_SECRET`.
+- **Public access goes through a Cloudflare Quick Tunnel** (free, no SLA). The URL changes on each restart, and the site is down whenever the laptop sleeps. HSTS is not sent, because `ENFORCE_HTTPS` stays false for localhost use.
+- **Zero-cost constraint:** nothing is deployed on AWS. The existing `default` AWS CLI profile was detected; no `archivaliq` profile exists. No AWS API was called.
 - **No AWS integration.** All migrations and restores are **SIMULATED** database updates. Restores are time-compressed to 30 s; AWS standard retrieval takes 3–5 hours.
 - **Single worker.** A running experiment (about 3 minutes) delays event-triggered re-evaluation jobs. The simulator thread keeps generating events during that time.
 - **The newest dataset is the active dataset**, with no dataset switcher. Policies are global.

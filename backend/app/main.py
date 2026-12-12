@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import secrets
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -13,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from app import APP_NAME, __version__
 from app.api.errors import error_response, install_error_handlers
 from app.api.v1 import router as v1_router
+from app.auth import LoginRateLimiter
 from app.config import Settings, get_settings
 from app.db.migrations import head_revision
 from app.db.session import create_db_engine, create_session_factory
@@ -58,6 +60,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
     app.state.head_revision = head_revision()
+    configured = settings.session_secret.get_secret_value().encode()
+    app.state.session_secret = configured if len(configured) >= 32 else secrets.token_bytes(32)
+    app.state.login_limiter = LoginRateLimiter()
 
     install_error_handlers(app)
     app.include_router(v1_router)

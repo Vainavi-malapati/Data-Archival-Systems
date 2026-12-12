@@ -188,6 +188,6 @@ function setAutoRefresh(enabled) {
 refreshButton.addEventListener("click", () => load());
 autoRefresh.addEventListener("change", () => setAutoRefresh(autoRefresh.checked));
 
-mountShell({ pageId: "system-health" });
+mountShell({ pageId: "system-health", requireAuth: false });
 setAutoRefresh(autoRefresh.checked);
 load();

@@ -82,3 +82,31 @@ def session_factory(migrated_engine: Engine) -> sessionmaker[Session]:
     with migrated_engine.begin() as conn:
         conn.execute(text(TRUNCATE_ALL))
     return create_session_factory(migrated_engine)
+
+
+ADMIN_EMAIL = "admin@example.test"
+VIEWER_EMAIL = "viewer@example.test"
+TEST_PASSWORD = "correct-horse-battery"
+
+
+def create_user(session_factory, email: str, role: str, password: str = TEST_PASSWORD) -> None:
+    """Insert a local user with an Argon2id hash (test helper)."""
+    from app.auth import hash_password
+    from app.db.models import User
+
+    with session_factory() as s, s.begin():
+        s.add(
+            User(
+                email=email,
+                display_name=email.split("@")[0],
+                role_id=1 if role == "administrator" else 2,
+                auth_provider="local",
+                password_hash=hash_password(password),
+            )
+        )
+
+
+def login(client, email: str = ADMIN_EMAIL, password: str = TEST_PASSWORD) -> None:
+    client.headers["X-Requested-With"] = "ArchivalIQ"
+    r = client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    assert r.status_code == 200, r.text

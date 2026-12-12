@@ -130,5 +130,24 @@ def healthy_url(servers) -> str:
 
 
 @pytest.fixture
+def admin_page(page, healthy_url, migrated_engine):
+    """A browser page signed in as an administrator through the real login form."""
+    from sqlalchemy.orm import sessionmaker
+
+    from tests.conftest import ADMIN_EMAIL, TEST_PASSWORD, create_user
+
+    with migrated_engine.begin() as conn:
+        exists = conn.execute(text("SELECT 1 FROM users WHERE email = :e"), {"e": ADMIN_EMAIL}).first()
+    if not exists:
+        create_user(sessionmaker(bind=migrated_engine), ADMIN_EMAIL, "administrator")
+    page.goto(f"{healthy_url}/app/login.html")
+    page.fill("#email", ADMIN_EMAIL)
+    page.fill("#password", TEST_PASSWORD)
+    page.click("#login-submit")
+    page.wait_for_url("**/app/overview.html")
+    return page
+
+
+@pytest.fixture
 def degraded_url(servers) -> str:
     return servers["degraded"]

@@ -23,7 +23,8 @@ async function request(method, path, { body, contentType, timeoutMs = DEFAULT_TI
   }, timeoutMs);
   const onAbort = () => controller.abort();
   signal?.addEventListener("abort", onAbort, { once: true });
-  const headers = { Accept: "application/json" };
+  // Custom header required by the backend CSRF check on state-changing requests.
+  const headers = { Accept: "application/json", "X-Requested-With": "ArchivalIQ" };
   let payload;
   if (body !== undefined) {
     headers["Content-Type"] = contentType || "application/json";
@@ -32,6 +33,10 @@ async function request(method, path, { body, contentType, timeoutMs = DEFAULT_TI
   try {
     const response = await fetch(path, { method, headers, body: payload, credentials: "same-origin", signal: controller.signal });
     const requestId = response.headers.get("X-Request-ID");
+    if (response.status === 401 && !path.startsWith("/api/v1/auth/") && document.body?.dataset.requireAuth !== "false") {
+      const next = encodeURIComponent(window.location.pathname + window.location.search);
+      window.location.assign(`/app/login.html?next=${next}`);
+    }
     let data = null;
     try {
       data = await response.json();

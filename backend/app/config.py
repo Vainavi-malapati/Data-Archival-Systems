@@ -77,6 +77,8 @@ class Settings(BaseSettings):
     job_lock_timeout_seconds: int = Field(default=900, ge=10)
 
     auth_provider: AuthProviderName = AuthProviderName.LOCAL
+    # HMAC key for session cookies. If empty, a random per-process key is used (sessions end on restart).
+    session_secret: SecretStr = SecretStr("")
     allow_dev_accounts: bool = False
     cognito_user_pool_id: str = ""
     cognito_app_client_id: str = ""

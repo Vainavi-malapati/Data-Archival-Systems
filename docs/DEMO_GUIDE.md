@@ -31,7 +31,7 @@ You can also reset from the Datasets page: type RESET, click *Reset demo data*, 
 
 | # | Page | Action | What to point out |
 |---|---|---|---|
-| 1 | Terminal | `scripts\demo.ps1` | One-command start; containers bound to localhost |
+| 1 | Terminal | `scripts\demo.ps1`, then `scripts\public.ps1`; sign in | One-command start; free HTTPS URL; login required (admin vs viewer roles) |
 | 2 | Datasets | Show the dataset and click **Manifest** | Seed, object/event counts, period, known limitations; SYNTHETIC label |
 | 3 | Access intelligence | Show the active model; optionally click **Train / retrain model** | Purged chronological splits; LR/RF vs baselines; calibration; uncertainty evidence |
 | 4 | Overview | KPIs and charts | All values from the API; savings labelled *estimated*; costs *simulated* |

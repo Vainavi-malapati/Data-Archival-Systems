@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from app.jobs.handlers import HANDLERS
 from app.main import create_app
 from app.worker.runner import Worker
+from tests.conftest import ADMIN_EMAIL, create_user, login
 
 pytestmark = pytest.mark.integration
 
@@ -23,7 +24,9 @@ def env(make_settings, test_database_url, session_factory, tmp_path, monkeypatch
     worker = Worker(
         session_factory, handlers=HANDLERS, heartbeat_interval=1, poll_interval=0.01, lock_timeout_seconds=900
     )
+    create_user(session_factory, ADMIN_EMAIL, "administrator")
     with TestClient(app) as client:
+        login(client)
         yield client, worker, tmp_path
 
 

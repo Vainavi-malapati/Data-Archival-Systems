@@ -1,6 +1,6 @@
 // Application shell: sidebar navigation, responsive menu, theme toggle and the operating-mode
 // banner shown on every console page (FR-OPS-005, FR-UI-006).
-import { apiGet } from "../api/client.js";
+import { apiGet, apiSend } from "../api/client.js";
 import { availableNavigation } from "../config/navigation.js";
 import { clear, el, icon } from "./dom.js";
 import { initThemeToggle } from "./theme.js";
@@ -89,9 +89,38 @@ export async function renderModeBanner(banner) {
  * Initialise the shell for a console page.
  * @param {{pageId: string}} options
  */
-export function mountShell({ pageId }) {
+async function renderUser(requireAuth) {
+  const toggle = document.getElementById("theme-toggle");
+  const box = el("div", { class: "row", id: "user-box" });
+  toggle.before(box);
+  const r = await apiGet("/api/v1/auth/me");
+  if (!r.ok || !r.data.authenticated) {
+    if (requireAuth && (r.status === 401 || (r.ok && !r.data.authenticated))) {
+      window.location.assign(`/app/login.html?next=${encodeURIComponent(location.pathname + location.search)}`);
+      return null;
+    }
+    box.append(el("a", { class: "btn btn--secondary", href: "/app/login.html", text: "Sign in" }));
+    return null;
+  }
+  const logout = el("button", { class: "btn btn--ghost", type: "button", dataset: { testid: "logout" } }, [icon("x"), el("span", { text: "Sign out" })]);
+  logout.addEventListener("click", async () => {
+    await apiSend("POST", "/api/v1/auth/logout", {});
+    window.location.assign("/app/login.html");
+  });
+  box.append(el("span", { class: "badge", dataset: { testid: "current-user" } }, [icon("shield-check"), el("span", { text: `${r.data.email} · ${r.data.role}` })]), logout);
+  document.body.dataset.role = r.data.role;
+  return r.data;
+}
+
+/**
+ * Initialise the shell for a console page. Pages require sign-in unless requireAuth is false.
+ * @param {{pageId: string, requireAuth?: boolean}} options
+ */
+export function mountShell({ pageId, requireAuth = true }) {
+  document.body.dataset.requireAuth = String(requireAuth);
   renderNavigation(document.getElementById("primary-nav"), pageId);
   initMenu(document.getElementById("menu-button"), document.getElementById("sidebar"));
   initThemeToggle(document.getElementById("theme-toggle"));
+  renderUser(requireAuth);
   return renderModeBanner(document.getElementById("mode-banner"));
 }

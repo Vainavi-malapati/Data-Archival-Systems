@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign in · ArchivalIQ</title>
+    <link rel="icon" href="data:," />
+    <script src="/js/theme-init.js"></script>
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/app.css" />
+    <script type="module" src="/js/pages/login.js"></script>
+  </head>
+  <body data-require-auth="false">
+    <header class="topbar">
+      <a class="brand brand--on-surface" href="/">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="/vendor/lucide/sprite.svg#archive"></use></svg>
+        <span>ArchivalIQ</span>
+      </a>
+      <span class="topbar__spacer"></span>
+      <button class="btn btn--ghost btn--icon" id="theme-toggle" type="button" aria-pressed="false" aria-label="Dark theme"></button>
+    </header>
+    <div class="mode-banner" id="mode-banner" role="region" aria-label="Operating mode" aria-live="polite">
+      <span class="muted">Loading operating mode…</span>
+    </div>
+    <main id="content" class="landing" tabindex="-1">
+      <section class="card stack" aria-labelledby="login-title">
+        <h1 id="login-title">Sign in</h1>
+        <p class="muted">Accounts are created by the administrator with <code>python -m app.cli ensure-user</code>.</p>
+        <form id="login-form" class="stack" novalidate>
+          <label class="field" for="email"><span>Email</span>
+            <input class="input" id="email" name="email" type="email" autocomplete="username" required />
+          </label>
+          <label class="field" for="password"><span>Password</span>
+            <input class="input" id="password" name="password" type="password" autocomplete="current-password" required />
+          </label>
+          <div id="login-error" role="alert"></div>
+          <button class="btn btn--primary" type="submit" id="login-submit">Sign in</button>
+        </form>
+        <p class="muted"><a href="/app/system-health.html">System health</a> is available without signing in.</p>
+      </section>
+    </main>
+  </body>
+</html>

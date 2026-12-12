@@ -1,0 +1,124 @@
+"""Local authentication (ADR-004 local provider): Argon2id passwords, signed session cookies, RBAC.
+
+Session cookie: HMAC-SHA256-signed payload {uid, exp, pv}. `pv` is a fingerprint of the user's
+password hash, so changing a password (or deactivating the user) invalidates existing sessions.
+Cookies are HttpOnly, SameSite=Strict and Secure when the request arrived over HTTPS.
+CSRF: state-changing requests must carry `X-Requested-With: ArchivalIQ` (a custom header that
+cross-site forms cannot send), in addition to SameSite=Strict.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import json
+import time
+import uuid
+from collections import defaultdict, deque
+
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
+from fastapi import HTTPException, Request
+from sqlalchemy import func, select
+
+from app.db.models import Role, User
+
+COOKIE = "archivaliq_session"
+SESSION_TTL_SECONDS = 8 * 3600
+CSRF_HEADER = "x-requested-with"
+CSRF_VALUE = "ArchivalIQ"
+UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
+_hasher = PasswordHasher()
+
+
+def hash_password(password: str) -> str:
+    return _hasher.hash(password)
+
+
+def verify_password(password_hash: str | None, password: str) -> bool:
+    if not password_hash:
+        return False
+    try:
+        return _hasher.verify(password_hash, password)
+    except (VerifyMismatchError, VerificationError, InvalidHashError):
+        return False
+
+
+def _fingerprint(password_hash: str | None) -> str:
+    return hashlib.sha256((password_hash or "").encode()).hexdigest()[:16]
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).decode().rstrip("=")
+
+
+def _unb64(text: str) -> bytes:
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def make_token(secret: bytes, user: User) -> str:
+    body = _b64(
+        json.dumps(
+            {"uid": str(user.id), "exp": int(time.time()) + SESSION_TTL_SECONDS, "pv": _fingerprint(user.password_hash)}
+        ).encode()
+    )
+    sig = _b64(hmac.new(secret, body.encode(), hashlib.sha256).digest())
+    return f"{body}.{sig}"
+
+
+def read_token(secret: bytes, token: str) -> dict | None:
+    try:
+        body, sig = token.split(".", 1)
+        expected = _b64(hmac.new(secret, body.encode(), hashlib.sha256).digest())
+        if not hmac.compare_digest(sig, expected):
+            return None
+        data = json.loads(_unb64(body))
+    except (ValueError, json.JSONDecodeError):
+        return None
+    if int(data.get("exp", 0)) < time.time():
+        return None
+    return data
+
+
+def role_name(session, user: User) -> str:
+    return session.execute(select(Role.name).where(Role.id == user.role_id)).scalar_one()
+
+
+def user_by_email(session, email: str) -> User | None:
+    return session.execute(select(User).where(func.lower(User.email) == email.strip().lower())).scalar_one_or_none()
+
+
+def current_user(request: Request) -> dict:
+    """FastAPI dependency: authenticated user (401) plus CSRF check on unsafe methods (403)."""
+    token = request.cookies.get(COOKIE)
+    data = read_token(request.app.state.session_secret, token) if token else None
+    if not data:
+        raise HTTPException(status_code=401, detail="Sign in required")
+    with request.app.state.session_factory() as s:
+        user = s.get(User, uuid.UUID(data["uid"]))
+        if user is None or not user.is_active or _fingerprint(user.password_hash) != data.get("pv"):
+            raise HTTPException(status_code=401, detail="Session is no longer valid; sign in again")
+        role = role_name(s, user)
+    if request.method in UNSAFE and request.headers.get(CSRF_HEADER) != CSRF_VALUE:
+        raise HTTPException(status_code=403, detail="Missing CSRF header")
+    return {"id": str(user.id), "email": user.email, "display_name": user.display_name, "role": role}
+
+
+class LoginRateLimiter:
+    """At most `limit` login attempts per client per `window` seconds (in-memory, single process)."""
+
+    def __init__(self, limit: int = 10, window: float = 300.0) -> None:
+        self.limit, self.window = limit, window
+        self._hits: dict[str, deque] = defaultdict(deque)
+
+    def allowed(self, key: str) -> bool:
+        """True unless `limit` FAILED attempts happened within the window (successes are not counted)."""
+        now = time.monotonic()
+        q = self._hits[key]
+        while q and now - q[0] > self.window:
+            q.popleft()
+        return len(q) < self.limit
+
+    def record_failure(self, key: str) -> None:
+        self._hits[key].append(time.monotonic())

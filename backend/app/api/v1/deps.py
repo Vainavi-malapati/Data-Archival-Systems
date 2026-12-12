@@ -5,17 +5,14 @@ from __future__ import annotations
 from collections.abc import Iterator
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import HTTPException, Request
+from fastapi import Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
+from app.auth import current_user
 from app.config import OperatingMode
 from app.timeutils import utc_iso
-
-# Authentication is not implemented yet (spec 06). In local/research mode every mutating demo
-# action is attributed to this explicit, clearly labelled actor; live mode refuses them.
-DEMO_ACTOR = "demo-admin (local mode, authentication not yet implemented)"
 
 
 def db(request: Request) -> Iterator[Session]:
@@ -23,10 +20,13 @@ def db(request: Request) -> Iterator[Session]:
         yield session
 
 
-def require_local_demo(request: Request) -> str:
+def require_local_demo(request: Request, user: Annotated[dict, Depends(current_user)]) -> str:
+    """Administrator-only, local/research-mode actions (simulated operations). Returns the actor label."""
+    if user["role"] != "administrator":
+        raise HTTPException(status_code=403, detail="Administrator role required")
     if request.app.state.settings.operating_mode is OperatingMode.LIVE:
         raise HTTPException(status_code=403, detail="Demo actions are disabled in live mode")
-    return DEMO_ACTOR
+    return f"{user['email']} (administrator)"
 
 
 def is_live(request: Request) -> bool:
