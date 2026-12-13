@@ -2,7 +2,7 @@
 import { apiGet, apiSend } from "../api/client.js";
 import { clear, el } from "../components/dom.js";
 import { mountShell } from "../components/shell.js";
-import { badge, button, card, field, fmt, notice, showEmpty, showError, showLoading, table, toast } from "../components/ui.js";
+import { badge, button, card, field, fmt, showEmpty, showError, showLoading, table, toast } from "../components/ui.js";
 
 mountShell({ pageId: "research" });
 const root = document.getElementById("page-root");
@@ -31,7 +31,6 @@ root.append(
       ["B5", "ArchivalIQ: forecast + expected cost + Policy Shield + anti-thrashing, event-driven"],
       ["A1", "Ablation: ArchivalIQ without migration cooldown / minimum residency"], ["A2", "Ablation: ArchivalIQ without the Policy Shield"],
       ["A3", "Ablation: ArchivalIQ with a heuristic forecast (no ML, no uncertainty gate)"]]),
-    notice("warn", "Base-paper strategy not included", "The Motta et al. (2026) multiclass method is not reproduced here; its dataset licence is unresolved and no faithful reproduction is claimed."),
     el("div", { class: "form-grid" }, [field("Name", name), field("Seeds (comma-separated)", seeds), field("Objects per workload", objects), field("Days", days), run]),
     el("p", { class: "muted", text: "Runtime is roughly 1–3 minutes for 3 seeds × 300 objects on a laptop (one worker, bounded CPU)." }),
   ]),
